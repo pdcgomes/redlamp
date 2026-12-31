@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T16:11:12+00:00",
+  "updated": "2026-12-31T16:17:20+00:00",
   "links": [
     {
       "label": "Repository",
@@ -34,7 +34,7 @@
     }
   ],
   "now": {
-    "doing": "0.3.6: fixes for seven reports are on the branch fix/0.3.6-reports",
+    "doing": "0.3.6: fixes for nine reports are on the branch fix/0.3.6-reports",
     "detail": "Each has its own commit, and all but the canvas buttons have tests. None has been compiled yet: cloud sessions can't build Swift or Metal.",
     "waiting": "The build Mac, connected on 1 January.",
     "next": "Build, run the tests and try each fix on the Mac, and check #516 there; then main, and replies on the reports."
@@ -48,17 +48,10 @@
       "blocking": true
     },
     {
-      "id": "decisions-2026-12-31",
-      "title": "Tick what to do now and answer four questions",
-      "detail": "On the Redlamp decisions page: seven pieces of work to choose from, then #566, DEC-108, Canon and Nikon lens corrections, and whether #516 holds 0.3.6.",
-      "unblocks": "Work before the build Mac is connected",
-      "blocking": false
-    },
-    {
-      "id": "dec-108",
-      "title": "Decide AI Denoise's first model (DEC-108)",
-      "detail": "Train Redlamp's own network, or offer an open one first if its licence is cleared. Eleven of the design's twelve steps don't depend on this.",
-      "unblocks": "The date of 0.4.0",
+      "id": "decisions-2026-12-31-b",
+      "title": "Answer three questions and tick what's next",
+      "detail": "On the Redlamp decisions page: sort and filter in iCloud Drive (#570), the CI changes, and AI Denoise's first model (DEC-108), with the comparison.",
+      "unblocks": "The rest of #570, CI, and 0.4.0's date",
       "blocking": false
     },
     {
@@ -100,12 +93,17 @@
             {
               "title": "#563: main builds with Xcode 26",
               "state": "done",
-              "note": "merged; CI on main is running"
+              "note": "merged; CI on main is being run again after a download timed out"
             },
             {
               "title": "#557: Masking tool in three panels",
               "state": "todo",
               "note": "contributor's; needs your review"
+            },
+            {
+              "title": "CI: downloads retry, more time for the build",
+              "state": "you",
+              "note": "on claude/ci-dependable"
             }
           ]
         },
@@ -149,8 +147,8 @@
             },
             {
               "title": "#566: undoing a crop takes many steps",
-              "state": "you",
-              "note": "works per drag; a design choice"
+              "state": "doing",
+              "note": "one step once the tool is left; written, not compiled yet"
             },
             {
               "title": "#577: clicks fall through canvas buttons",
@@ -164,13 +162,18 @@
             },
             {
               "title": "#570: sort and filter do nothing",
-              "state": "todo",
-              "note": "a matching defect found; small to medium"
+              "state": "doing",
+              "note": "iCloud Drive folders are never indexed; the filter bar now says so, not compiled yet. Making it work there is your call"
             },
             {
               "title": "#575: model download gives up at once",
               "state": "todo",
               "note": "probably the network; retries could wait; small"
+            },
+            {
+              "title": "A crop undone comes back when the angle changes",
+              "state": "doing",
+              "note": "found while reading the code; written, not compiled yet"
             }
           ]
         },
@@ -268,7 +271,7 @@
             {
               "title": "Canon and Nikon embedded corrections",
               "state": "todo",
-              "note": "#558, #576; not on the roadmap yet"
+              "note": "#558, #576; research how their files store them first"
             },
             {
               "title": "Lens database for everyone (LNS-03)",
@@ -526,6 +529,30 @@
       "decision": "Merge #563, and check #516 on the build Mac before deciding whether it holds 0.3.6",
       "why": "Main has to build before anything lands on it",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:17:20+00:00",
+      "decision": "When the Crop tool is left, its drags become one undo step (#566)",
+      "why": "Undoing a crop should show the photo as it was",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:17:20+00:00",
+      "decision": "Add Canon's and Nikon's built-in lens corrections to the roadmap (#558, #576)",
+      "why": "Two reports ask for them",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:17:20+00:00",
+      "decision": "If #516 is still there on the build Mac, 0.3.6 waits for its fix",
+      "why": "AI masks that miss the subject on lens-corrected photos are a serious fault",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:17:20+00:00",
+      "decision": "See a comparison before choosing AI Denoise's first model (DEC-108)",
+      "why": "The choice sets most of 0.4.0's date",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -552,6 +579,11 @@
     {
       "at": "2026-12-31T16:11:12+00:00",
       "text": "CI on main after #563 failed before building: fetching a sample raw timed out, and engine-tests was given no runner. So main's compile fix is still unconfirmed by CI.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T16:17:20+00:00",
+      "text": "Wrote the crop undo fixes (#566 and an unreported one) and an honest filter bar message for iCloud Drive (#570) on fix/0.3.6-reports; none compiled. Proposed CI changes on claude/ci-dependable. Compared the Denoise models from DN-17 on the decisions page.",
       "who": "Claude"
     }
   ]
