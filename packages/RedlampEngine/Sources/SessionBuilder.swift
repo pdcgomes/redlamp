@@ -47,6 +47,7 @@ struct SessionBuilder {
 
     /// The photo's session, its raw stages at `revision`.
     func build(_ decoded: DecodedImage, revision: RawRevision = .current) throws -> ImageSession {
+        try checkSize(decoded)
         try Self.checkGainMaps(decoded)
         let url = decoded.info.url
         let files = files
@@ -130,6 +131,23 @@ struct SessionBuilder {
         return ImageSession(
             variantOf: photo, decoded: decoded, revision: revision, noise: noise, pyramid: built.pyramid, maps: maps,
         )
+    }
+
+    /// The longest side a 2D texture can have on `device` (Metal Feature Set Tables).
+    static func longestSide(on device: any MTLDevice) -> Int {
+        device.supportsFamily(.apple10) ? 32768 : 16384
+    }
+
+    /// Throws for a photo with no pixels or more on a side than the GPU's textures take: Metal ends the process when
+    /// asked for such a texture (#573).
+    private func checkSize(_ decoded: DecodedImage) throws {
+        let longest = Self.longestSide(on: device)
+        guard decoded.width > 0, decoded.height > 0 else { throw EngineError.decodeFailed("it has no pixels") }
+        guard max(decoded.width, decoded.height) <= longest else {
+            throw EngineError.decodeFailed(
+                "it is \(decoded.width) × \(decoded.height) pixels, and this Mac's GPU takes at most \(longest) on a side",
+            )
+        }
     }
 
     /// `decoded` as the raw stages at `revision` take it. Before the fourth, a linear raw the camera
@@ -261,6 +279,7 @@ struct SessionBuilder {
     /// the camera balanced keeps that balance all the same, as from the fourth (#480), and a Canon
     /// small raw its measured white level, as from the sixth (CAM-33).
     func demosaic(_ decoded: DecodedImage) throws -> DemosaicedFrame {
+        try checkSize(decoded)
         try Self.checkGainMaps(decoded)
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba16Float, width: decoded.width, height: decoded.height, mipmapped: false,
