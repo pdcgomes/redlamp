@@ -82,11 +82,22 @@ public struct Keymap: Sendable {
         keys = [:]
         owners = [:]
         for action in ShortcutAction.allCases {
-            let combos = changes[action] ?? preset.combos(for: action)
+            let combos = changes[action] ?? presetCombos(for: action)
             keys[action] = combos
             for combo in combos {
                 owners[combo, default: []].append(action)
             }
+        }
+    }
+
+    /// The preset's keys for an action that hasn't been changed. One that shares another's keys
+    /// (`ShortcutAction.takingKeys`) leaves those a changed action has: the keymap may have been saved before the
+    /// action existed, when its key was free to take.
+    private func presetCombos(for action: ShortcutAction) -> [KeyCombo] {
+        let combos = preset.combos(for: action)
+        guard !changes.isEmpty, ShortcutAction.takingKeys.contains(action) else { return combos }
+        return combos.filter { combo in
+            !changes.contains { $0.value.contains(combo) && $0.key.contends(with: action) }
         }
     }
 

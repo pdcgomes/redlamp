@@ -138,6 +138,26 @@ struct KeymapTests {
         #expect(keymap.combos(for: .labelPurple).isEmpty, "Bridge has no key for purple")
     }
 
+    /// A keymap saved before the Masking tool's panels had keys (UX-17).
+    @Test func `a Masking panel leaves its preset key to an action that was given it first`() {
+        let red = KeyCombo.char("1", command: true)
+        var keymap = Keymap(changes: [.panelBasic: [], .labelRed: [red]])
+        #expect(keymap.actions(with: red) == [.labelRed])
+        #expect(keymap.clashes.isEmpty)
+        #expect(keymap.resolve(red, in: .develop)?.action == .labelRed, "in the Masking tool too")
+        #expect(keymap.menuCarriesKey(of: .labelRed, in: .develop))
+        #expect(!keymap.isChanged(.maskPanelMasks))
+        #expect(keymap.combos(for: .maskPanelMask) == [.char("2", command: true)], "the others keep theirs")
+
+        keymap.reset(.labelRed)
+        #expect(keymap.actions(with: red) == [.maskPanelMasks], "given up, the key is the panel's again")
+        keymap.reset(.panelBasic)
+        #expect(keymap == .standard)
+
+        keymap.setCombos([.char("1", option: true)], for: .panelBasic)
+        #expect(keymap.combos(for: .maskPanelMasks) == [red], "Basic moving off it leaves it the panel's")
+    }
+
     @Test func `keys changed back to the preset's are no change`() {
         var keymap = Keymap(preset: .bridge)
         keymap.setCombos([.char("k")], for: .flagPick)
