@@ -3,36 +3,19 @@ import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack,
 export const meta = { title: 'Redlamp decisions' };
 
 // A new round of questions gets a new name, so it starts blank.
-const round = '2026-12-31-d';
+const round = '2026-12-31-e';
 const issue = (n: number) => `https://github.com/pdcgomes/redlamp/issues/${n}`;
 
 const work = [
-  { name: 'rawnindLetter', label: "Draft a letter to RawNIND's authors", hint: "It asks whether an app may offer a model trained on their photos. It costs nothing, and you send it." },
   { name: 'denoiseStage', label: 'Start building AI Denoise', hint: 'The first three of its twelve steps, on their own branch. They are the same whichever model is used.' },
   { name: 'review557', label: 'Review #557, the Masking tool in three panels', hint: 'A contributor is waiting on it. You get my findings; nothing is posted on the pull request.' },
 ];
 
-const decisions = [
-  {
-    name: 'autoshadeLicence', title: 'What must happen before AutoShade ships as AI Denoise?', links: [518],
-    why: "AutoShade is the only existing model that measured well and whose own licence lets you ship it. The doubt is its training photos, RawNIND, which are share-alike. The repo's rule for other models is to follow the model's own licence (DEC-24), but it left this case to a lawyer (DEC-03). AutoShade doesn't work on Fujifilm's X-Trans cameras, so those wouldn't get AI Denoise at first.",
-    options: [
-      { value: 'ask-authors', label: "Ask RawNIND's authors, and build meanwhile (recommended)" },
-      { value: 'follow-licence', label: "Follow AutoShade's own licence and accept the doubt" },
-      { value: 'lawyer', label: 'Wait for a lawyer' },
-    ],
-  },
-  {
-    name: 'fixtureMirror', title: "Should CI's sample photos be kept on GitHub?", links: [],
-    why: 'CI on main failed again at its first download: raw.pixls.us did not answer, as in the run before. My retries only help with a short interruption. The build Mac should have the same files. They are public domain (CC0), about 1.2 GB for the largest set, and I would attach them to a release in the Redlamp repository.',
-    options: [
-      { value: 'mirror', label: 'Yes, copy them from the Mac tomorrow (recommended)' },
-      { value: 'wait', label: 'No, wait for raw.pixls.us to answer again' },
-    ],
-  },
-];
+const decisions: { name: string; title: string; links: number[]; why: string; options: { value: string; label: string }[] }[] = [];
 
 const settled = [
+  "AutoShade: ask RawNIND's authors first, and build meanwhile. The letter is drafted for you to send.",
+  "CI's sample photos: kept on GitHub, copied from the build Mac.",
   'Nikon Z lens corrections first, Canon in a later version. The Nikon code is written, on its own branch, and waits for the Mac.',
   "AI Denoise uses an existing model. Training Redlamp's own waits for funding or community support.",
   'Sort and filter in iCloud Drive: the simple version, after 0.3.6. It is written, on its own branch, and waits for the Mac.',
@@ -46,8 +29,8 @@ export default function Decisions() {
   const all = work.every((w) => form.values[w.name] === true);
   return (
     <Stack>
-      <Panel title="Redlamp decisions" info="31 December, fourth round">
-        <Text>Tick what you want done now, answer what you can, then press Send at the bottom. I start on what you ticked. Anything left blank stays open.</Text>
+      <Panel title="Redlamp decisions" info="31 December, no open questions">
+        <Text>No questions are open. Two jobs can start whenever you like: tick what you want done now, then press Send at the bottom.</Text>
       </Panel>
       <Form name={round} submitLabel="Send to Claude">
         <Panel title="Do now">

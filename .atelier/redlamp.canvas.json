@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T17:33:54+00:00",
+  "updated": "2026-12-31T18:07:11+00:00",
   "links": [
     {
       "label": "Repository",
@@ -48,10 +48,10 @@
       "blocking": true
     },
     {
-      "id": "decisions-2026-12-31-d",
-      "title": "Answer two questions and tick what's next",
-      "detail": "On the Redlamp decisions page: whether CI's sample photos are kept on GitHub, and what must happen before AutoShade ships as AI Denoise.",
-      "unblocks": "CI on main and AI Denoise's model",
+      "id": "rawnind-letter",
+      "title": "Send the letter to RawNIND's authors",
+      "detail": "The draft is letter 3 in docs/research/notes/DN-17-licence-requests.md, on the branch claude/0.3.6-prep. It asks whether an app may offer a model trained on their photos.",
+      "unblocks": "Shipping AutoShade as AI Denoise",
       "blocking": false
     },
     {
@@ -104,6 +104,11 @@
               "title": "CI: downloads retry, more time for the build",
               "state": "doing",
               "note": "approved; on fix/0.3.6-reports, goes to main with the fixes"
+            },
+            {
+              "title": "CI's sample photos kept on GitHub",
+              "state": "doing",
+              "note": "the scripts are on claude/ci-sample-mirror; the files are copied from the build Mac"
             }
           ]
         },
@@ -230,7 +235,7 @@
             {
               "title": "The model",
               "state": "you",
-              "note": "an existing one, probably AutoShade; its training photos' licence is still a question"
+              "note": "AutoShade, if RawNIND's authors agree; the letter to them is drafted, for you to send"
             }
           ]
         },
@@ -587,6 +592,18 @@
       "decision": "Nikon Z's lens corrections come first, Canon's in a later version, each with its own process version (#558, #576)",
       "why": "Nikon's format is well described; parts of Canon's are still unknown",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T18:07:11+00:00",
+      "decision": "Ask RawNIND's authors before AutoShade ships as AI Denoise, and build meanwhile (DEC-03, DEC-108)",
+      "why": "Its training photos are share-alike, and their authors can say what they intend",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T18:07:11+00:00",
+      "decision": "Keep CI's sample photos on a release in the Redlamp repository, copied from the build Mac",
+      "why": "raw.pixls.us timed out in both of main's last runs",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -633,6 +650,11 @@
     {
       "at": "2026-12-31T17:33:54+00:00",
       "text": "Wrote Nikon Z's lens corrections and the simple iCloud Drive sort and filter, each on its own branch for after 0.3.6. The Nikon model matches a real Z 8 raw's camera JPEG within 0.9 px. The parts that don't need macOS were compiled and tested on Linux; neither branch has been built with Xcode.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T18:07:11+00:00",
+      "text": "Drafted the letter to RawNIND's authors, and wrote the scripts that fetch CI's sample photos from GitHub first. The copy itself is a step in the build Mac session.",
       "who": "Claude"
     }
   ]
