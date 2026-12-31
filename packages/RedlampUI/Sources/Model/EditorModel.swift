@@ -2218,6 +2218,7 @@ public final class EditorModel {
         developHistoryMoved(from: historyIndex, to: index)
         historyIndex = index
         recipe = history[index].recipe
+        cropIntent = recipe.crop
         requestRender()
         scheduleSave()
         followHistory(back: back)

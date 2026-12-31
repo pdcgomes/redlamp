@@ -59,6 +59,28 @@ struct CropToolTests {
         #expect(model.cropAspectLocked)
     }
 
+    /// Drags the crop to `crop`, as its handles do.
+    private func drag(_ crop: CropRect, in model: EditorModel) {
+        model.beginEdit()
+        var next = model.recipe
+        next.crop = crop
+        model.applyLive(next)
+        model.cropIntent = crop
+        model.endEdit(.crop, "Crop")
+    }
+
+    private let half = CropRect(left: 0.25, top: 0.25, right: 0.75, bottom: 0.75)
+    private let third = CropRect(left: 0.3, top: 0.3, right: 0.6, bottom: 0.6)
+
+    @Test func `a crop taken back stays taken back when the angle changes`() async throws {
+        let model = try await openModel()
+        drag(half, in: model)
+        model.undo()
+        #expect(model.recipe.crop.isFull)
+        model.setValue(.cropAngle, 1)
+        #expect(model.recipe.crop.width > 0.9, "\(model.recipe.crop) is the full frame, turned inside the photo")
+    }
+
     @Test func `Original keeps a photo shot in portrait portrait, at its own ratio`() async throws {
         let model = try await openModel(PixelSize(width: 400, height: 600))
         model.setCropAspect(.fiveBySeven)
