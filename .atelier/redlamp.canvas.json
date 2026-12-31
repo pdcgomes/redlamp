@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T15:08:58+00:00",
+  "updated": "2026-12-31T15:16:12+00:00",
   "links": [
     {
       "label": "Repository",
@@ -36,29 +36,16 @@
   "now": {
     "doing": "0.3.6: fixes for seven reports are on the branch fix/0.3.6-reports",
     "detail": "Each has its own commit, and all but the canvas buttons have tests. None has been compiled yet: cloud sessions can't build Swift or Metal.",
-    "waiting": "The build Mac, connected on 1 January, and #563 merged so main builds again.",
-    "next": "Build, run the tests and try each fix on the Mac; then main, and replies on the reports."
+    "waiting": "The build Mac, connected on 1 January.",
+    "next": "Build, run the tests and try each fix on the Mac, and check #516 there; then main, and replies on the reports."
   },
   "needsYou": [
     {
-      "id": "merge-563",
-      "title": "Merge #563 so main builds on CI again",
-      "detail": "Every CI run on main I checked since 20 November fails. This is a contributor's one-line fix. Its tests passed; the job then hit its 90-minute limit during the Release build, which the contributor ran on their own Mac.",
-      "unblocks": "Every other fix, and #557",
-      "blocking": true
-    },
-    {
       "id": "build-mac",
       "title": "Connect the build Mac",
-      "detail": "The fixes on fix/0.3.6-reports need compiling, their tests run, and each tried in the app.",
+      "detail": "The fixes on fix/0.3.6-reports need compiling, their tests run, and each tried in the app. #516 is checked there too.",
       "unblocks": "Landing the 0.3.6 fixes",
       "blocking": true
-    },
-    {
-      "id": "mask-516",
-      "title": "Look again at #516: AI masks on lens-corrected photos",
-      "detail": "The fix is on main, but on 17 December a user on a 0.3.6 build wrote that Update AI Masks still leaves the mask out of place. Fix it before the release, or release and follow up.",
-      "blocking": false
     },
     {
       "id": "dec-108",
@@ -105,13 +92,13 @@
           "items": [
             {
               "title": "#563: main builds with Xcode 26",
-              "state": "you",
-              "note": "merge it"
+              "state": "done",
+              "note": "merged; CI on main is running"
             },
             {
               "title": "#557: Masking tool in three panels",
               "state": "todo",
-              "note": "contributor's; needs #563 first, then your review"
+              "note": "contributor's; needs your review"
             }
           ]
         },
@@ -198,7 +185,7 @@
             {
               "title": "AI masks sit right on lens-corrected photos",
               "state": "doing",
-              "note": "a user still sees it on #516"
+              "note": "a user still sees it on #516; to check on the build Mac"
             },
             {
               "title": "Import window, Select All and folder fixes",
@@ -526,6 +513,12 @@
       "decision": "Start on the reports proposed for 0.3.6, and verify them on the build Mac",
       "why": "Cloud sessions can't build the app",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T15:16:12+00:00",
+      "decision": "Merge #563, and check #516 on the build Mac before deciding whether it holds 0.3.6",
+      "why": "Main has to build before anything lands on it",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -537,6 +530,11 @@
     {
       "at": "2026-12-31T15:08:58+00:00",
       "text": "Replied on #569 that regular development resumes. Wrote fixes for #568, #578, #537, #573, #577, #567 and #572 on fix/0.3.6-reports; none compiled yet.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T15:16:12+00:00",
+      "text": "Merged #563 into main and moved the 0.3.6 fixes on top of it.",
       "who": "Claude"
     }
   ]
