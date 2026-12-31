@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T15:16:12+00:00",
+  "updated": "2026-12-31T16:09:51+00:00",
   "links": [
     {
       "label": "Repository",
@@ -46,6 +46,13 @@
       "detail": "The fixes on fix/0.3.6-reports need compiling, their tests run, and each tried in the app. #516 is checked there too.",
       "unblocks": "Landing the 0.3.6 fixes",
       "blocking": true
+    },
+    {
+      "id": "decisions-2026-12-31",
+      "title": "Tick what to do now and answer four questions",
+      "detail": "On the Redlamp decisions page: seven pieces of work to choose from, then #566, DEC-108, Canon and Nikon lens corrections, and whether #516 holds 0.3.6.",
+      "unblocks": "Work before the build Mac is connected",
+      "blocking": false
     },
     {
       "id": "dec-108",
@@ -535,6 +542,11 @@
     {
       "at": "2026-12-31T15:16:12+00:00",
       "text": "Merged #563 into main and moved the 0.3.6 fixes on top of it.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T16:09:51+00:00",
+      "text": "Put the open questions on a decisions page, with ticks for what to start now. Nothing on it has started.",
       "who": "Claude"
     }
   ]

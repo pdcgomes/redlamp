@@ -31,10 +31,10 @@ import Custom from ${JSON.stringify(resolve(input))};
 (templates as any).custom = { View: Custom };` : ''}
 const repo = ${JSON.stringify(process.env.REPO_URL ?? '')};
 const theme = (themes as any[]).find((t) => t.id === ${JSON.stringify(theme)});
-import { makePost } from ${JSON.stringify(fileURLToPath(new URL('./bridge.ts', import.meta.url)))};
+import { makePost, savedForms } from ${JSON.stringify(fileURLToPath(new URL('./bridge.ts', import.meta.url)))};
 (globalThis as any).__atRepo = repo;
 const post = makePost(data.title ?? 'Canvas', repo, receive, getState, data.template === 'checklist');
-start(post, { canvas: { kind: 'template', template: data.template, data }, theme, state: {}, sessions: [] }, async () => ({}));
+start(post, { canvas: { kind: 'template', template: data.template, data }, theme, state: savedForms(data.title ?? 'Canvas'), sessions: [] }, async () => ({}));
 `);
 // The claude.ai viewer opens only real <a href> taps; a script-made click does nothing.
 // So swap the kit's Link (a button that posts openFile/openUrl) for a real link:
@@ -79,7 +79,7 @@ const r = await build({
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // Checklists are used on phones: thumb-sized ticks and copy buttons, readable detail.
-const touch = '<style>@media (pointer:coarse){body .at-ask button,body [role=tab]{min-height:40px;padding-inline:12px}}</style>';
+const touch = '<style>@media (pointer:coarse){body .at-ask button,body [role=tab]{min-height:40px;padding-inline:12px}body .at-form :is(label,button){min-height:44px}}</style>';
 const css = data.template !== 'checklist' ? touch : `<style>
 body .at-check{font-size:15px;line-height:1.4;min-height:44px}body .at-check input{width:24px;height:24px;border-width:2px}body .at-check input[type=checkbox]:checked::after{font-size:16px}
 body .at-codeblock pre{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}body .at-codeblock-head span{visibility:hidden}body .at-codeblock-head button{min-height:44px;min-width:64px;font-size:14px}

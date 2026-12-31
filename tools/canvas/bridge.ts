@@ -7,9 +7,19 @@
 type Message = { type: string; [key: string]: any };
 type Receive = (message: Message) => void;
 
+// Form drafts and sent answers are kept in this browser, so a reload or a new version of the page doesn't lose them.
+const storeKey = (title: string) => `atelier:${title}`;
+export function savedForms(title: string): Record<string, unknown> {
+  try { return JSON.parse(localStorage.getItem(storeKey(title)) ?? '{}') ?? {}; } catch { return {}; }
+}
+function saveForm(title: string, key: string, value: unknown) {
+  try { localStorage.setItem(storeKey(title), JSON.stringify({ ...savedForms(title), [key]: value })); } catch { /* kept on the page only */ }
+}
+
 export function makePost(title: string, repo: string, receive: Receive, getState: () => Record<string, unknown> = () => ({}), keepsTicks = false) {
   let thread: string | null = null;
   let queue: string[] = [];
+  let sending: string[] = []; // forms in the queue, marked unsent again if the comment fails
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastEl: Element | null = null;
   let pendingAnchor: Promise<unknown> | null = null;
@@ -79,11 +89,18 @@ export function makePost(title: string, repo: string, receive: Receive, getState
 
   async function flush() {
     const lines = queue;
+    const forms = sending;
     queue = [];
+    sending = [];
     if (!lines.length) return;
+    const unsent = () => {
+      if (!forms.length) return;
+      for (const key of forms) saveForm(title, key, null);
+      receive({ type: 'state', state: { ...getState(), ...Object.fromEntries(forms.map((key) => [key, null])) } });
+    };
     const text = [`[board] ${title}`, ...lines].join('\n');
     const c: any = await commentsP;
-    if (!c) return toast('Comments are not available in this view, so nothing was sent.');
+    if (!c) { unsent(); return toast('Comments are not available in this view, so nothing was sent.'); }
     try {
       const can = await c.canSendToClaude();
       if (can === 'available') {
@@ -96,6 +113,7 @@ export function makePost(title: string, repo: string, receive: Receive, getState
         toast(`Saved as a comment; Claude could not be reached right now (${can}). It will be picked up when the comments are next read.`);
       }
     } catch (e: any) {
+      unsent();
       const code = e?.code ?? 'error';
       if (code === 'reply_limit') thread = null;
       toast(code === 'consent_required' ? 'Not sent: allow this page to comment as you, then press the button again.'
@@ -116,6 +134,9 @@ export function makePost(title: string, repo: string, receive: Receive, getState
             const key = `${id}|${mark?.state}|${mark?.at}`;
             if (mark && mark.state !== 'asked' && !seen.has(key)) { seen.add(key); enqueue(`needs-you ${id} -> ${mark.state}`); }
           }
+        } else if (/^(draft|form):/.test(m.key)) {
+          saveForm(title, m.key, m.value);
+          if (m.key.startsWith('form:') && m.value) { sending.push(m.key); enqueue(`${m.key} -> ${JSON.stringify(m.value.values)}`); }
         } else if (String(m.key).startsWith('approval:') && m.value) {
           enqueue(`${m.key} -> ${m.value.state}${m.value.note ? `: ${m.value.note}` : ''}`);
         }
