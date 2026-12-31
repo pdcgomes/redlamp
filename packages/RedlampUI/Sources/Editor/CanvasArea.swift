@@ -328,9 +328,11 @@ private struct CanvasControls: View {
                         .font(Theme.captionFont.monospacedDigit())
                         .foregroundStyle(Theme.secondaryLabel)
                         .frame(width: 38)
+                        .allowsHitTesting(false)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
+                .background(ClickShield())
                 .glassEffect(.regular, in: .capsule)
 
                 HStack(spacing: 4) {
@@ -343,6 +345,7 @@ private struct CanvasControls: View {
                                 .font(.system(size: 8, weight: .semibold))
                                 .foregroundStyle(Theme.label)
                                 .frame(width: 12, height: 22)
+                                .contentShape(Rectangle())
                         }
                         .menuStyle(.button)
                         .buttonStyle(.plain)
@@ -356,6 +359,7 @@ private struct CanvasControls: View {
                 }
                 .padding(.horizontal, 6)
                 .padding(.vertical, 5)
+                .background(ClickShield())
                 .glassEffect(.regular, in: .capsule)
 
                 if let time = model.lastRenderTime {
@@ -367,6 +371,7 @@ private struct CanvasControls: View {
                     .foregroundStyle(Theme.secondaryLabel)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
+                    .background(ClickShield())
                     .glassEffect(.regular, in: .capsule)
                     .help("GPU render time of the last frame")
                 }
@@ -375,15 +380,18 @@ private struct CanvasControls: View {
     }
 
     private func zoomButton(_ title: String, _ zoom: CanvasController.Zoom) -> some View {
-        Button(title) {
+        Button {
             withAnimation(.snappy) { model.canvas.zoom = zoom }
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: model.canvas.zoom == zoom ? .semibold : .regular))
+                .foregroundStyle(model.canvas.zoom == zoom ? Theme.labelHover : Theme.label)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(model.canvas.zoom == zoom ? Theme.selection : .clear))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .font(.system(size: 11, weight: model.canvas.zoom == zoom ? .semibold : .regular))
-        .foregroundStyle(model.canvas.zoom == zoom ? Theme.labelHover : Theme.label)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(model.canvas.zoom == zoom ? Theme.selection : .clear))
     }
 
     private func iconToggle(_ symbol: String, isOn: Binding<Bool>, help: String) -> some View {
@@ -395,9 +403,21 @@ private struct CanvasControls: View {
                 .frame(width: 26, height: 22)
                 .foregroundStyle(isOn.wrappedValue ? Color.accentColor : Theme.label)
                 .background(Capsule().fill(isOn.wrappedValue ? Theme.selection : .clear))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+}
+
+/// Behind a floating control's buttons, takes the clicks that miss them, which would otherwise reach the photo and
+/// zoom it (#577).
+private struct ClickShield: View {
+    var body: some View {
+        Color.clear
+            .contentShape(.capsule)
+            .onTapGesture {}
+            .accessibilityHidden(true)
     }
 }
 
