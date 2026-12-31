@@ -368,12 +368,13 @@ struct SessionBuilder {
         switch decoded.layout {
         case let .mosaic(pattern):
             highlights = HighlightModel.fit(decoded, balance: SIMD3<Float>(balance), revision: revision)
-            try encodeMosaic(
-                decoded, pattern: pattern, multipliers: multipliers,
-                noise: noise.scaled(by: SIMD3<Float>(balance)), noiseGain: noiseGain, repairedCount: repairedCount,
+            let noise = noise.scaled(by: SIMD3<Float>(balance))
+            let mosaic = try encodeRawStages(
+                decoded, pattern: pattern, multipliers: multipliers, noise: noise, repairedCount: repairedCount,
                 belowBlack: belowBlack, keepsBelowBlack: revision.keepsBelowBlack, highlights: highlights,
-                into: texture, commands: commands,
+                commands: commands,
             )
+            try encodeDemosaic(mosaic, noise: noise, noiseGain: noiseGain, into: texture, commands: commands)
         case .linearRGB:
             let balance = decoded.balancedInCamera ? balance / decoded.asShotMultipliers : balance
             try encodeLinearRGB(
@@ -385,19 +386,30 @@ struct SessionBuilder {
         return (repairedCount, highlights, belowBlack)
     }
 
-    private func encodeMosaic(
+    /// A mosaic as the demosaic takes it: one float per photosite, normalised and balanced as shot,
+    /// with every raw stage done.
+    struct RawMosaic {
+        var texture: any MTLTexture
+        /// A texture of the same size and format the demosaic may write over; it makes one if it's nil.
+        var spare: (any MTLTexture)?
+        var pattern: CFAPattern
+        var keepsBelowBlack: Bool
+        var cameraToSRGB: [Double]
+    }
+
+    /// Every raw stage before the demosaic: normalised, hot photosites repaired, highlights rebuilt
+    /// and lens shading corrected. `noise` is white-balanced.
+    private func encodeRawStages(
         _ decoded: DecodedImage,
         pattern: CFAPattern,
         multipliers: SIMD4<Float>,
         noise: NoiseModel,
-        noiseGain: any MTLTexture,
         repairedCount: any MTLBuffer,
         belowBlack: any MTLBuffer,
         keepsBelowBlack: Bool,
         highlights: HighlightModel?,
-        into pyramid: any MTLTexture,
         commands: any MTLCommandBuffer,
-    ) throws {
+    ) throws -> RawMosaic {
         let width = decoded.width
         let height = decoded.height
         let cfaDescriptor = MTLTextureDescriptor.texture2DDescriptor(
@@ -415,7 +427,8 @@ struct SessionBuilder {
         }
         let fade = try highlights?.fade.map { try (cell: $0.cell, texture: fadeTexture($0)) }
 
-        try commands.withComputeEncoder { encoder in
+        return try commands.withComputeEncoder { encoder in
+            encoder.label = "Raw stages"
             var params = CFAParams(
                 width: UInt32(width), height: UInt32(height), channels: 1,
                 patternWidth: UInt32(pattern.width), patternHeight: UInt32(pattern.height),
@@ -509,42 +522,63 @@ struct SessionBuilder {
                 encoder.dispatchGrid(width: width, height: height, pipeline: kernels.applyGainMaps)
             }
 
-            var demosaicParams = DemosaicParams(
-                width: UInt32(width), height: UInt32(height),
-                patternWidth: UInt32(pattern.width), patternHeight: UInt32(pattern.height),
+            return RawMosaic(
+                texture: mosaic, spare: mosaic === cfa ? repaired : cfa, pattern: pattern,
+                keepsBelowBlack: keepsBelowBlack, cameraToSRGB: decoded.cameraToSRGB,
             )
-            demosaicParams.keepBelowBlack = keepsBelowBlack ? 1 : 0
-            let bayer = pattern.width == 2 && pattern.height == 2
+        }
+    }
+
+    /// `mosaic` demosaiced into level 0 of `pyramid`. `noise` (white-balanced) and `noiseGain` are the
+    /// noise in `mosaic`, and set where Bayer's dual demosaic smooths.
+    private func encodeDemosaic(
+        _ mosaic: RawMosaic,
+        noise: NoiseModel,
+        noiseGain: any MTLTexture,
+        into pyramid: any MTLTexture,
+        commands: any MTLCommandBuffer,
+    ) throws {
+        let pattern = mosaic.pattern
+        let width = mosaic.texture.width
+        let height = mosaic.texture.height
+        var colors = pattern.colors
+        var params = DemosaicParams(
+            width: UInt32(width), height: UInt32(height),
+            patternWidth: UInt32(pattern.width), patternHeight: UInt32(pattern.height),
+        )
+        params.keepBelowBlack = mosaic.keepsBelowBlack ? 1 : 0
+        let bayer = pattern.width == 2 && pattern.height == 2
+        try commands.withComputeEncoder { encoder in
+            encoder.label = "Demosaic"
             if bayer, bayerDemosaic == .menon {
                 try encodeMenon(
-                    mosaic: mosaic, spare: mosaic === cfa ? repaired : cfa, colors: colors, params: demosaicParams,
-                    noise: noise, noiseGain: noiseGain,
-                    into: pyramid, encoder: encoder,
+                    mosaic: mosaic.texture, spare: mosaic.spare, colors: colors, params: params, noise: noise,
+                    noiseGain: noiseGain, into: pyramid, encoder: encoder,
                 )
                 return
             }
             let demosaic = bayer ? kernels.demosaicBayer : kernels.demosaicGeneric
             encoder.setComputePipelineState(demosaic)
-            encoder.setTexture(mosaic, index: 0)
+            encoder.setTexture(mosaic.texture, index: 0)
             encoder.setTexture(pyramid, index: 1)
-            encoder.setBytes(&demosaicParams, length: MemoryLayout<DemosaicParams>.stride, index: 0)
+            encoder.setBytes(&params, length: MemoryLayout<DemosaicParams>.stride, index: 0)
             encoder.setBytes(&colors, length: colors.count, index: 1)
             encoder.dispatchGrid(width: width, height: height, pipeline: demosaic)
             // X-Trans keeps the generic interpolation only in the 8 photosites at its edges.
             if !bayer, xTransDemosaic == .markesteijn, let table = XTransMarkesteijn(pattern) {
                 try encodeMarkesteijn(
-                    table, mosaic: mosaic, colors: colors, cameraToSRGB: decoded.cameraToSRGB,
-                    keepsBelowBlack: keepsBelowBlack, into: pyramid, encoder: encoder,
+                    table, mosaic: mosaic.texture, colors: colors, cameraToSRGB: mosaic.cameraToSRGB,
+                    keepsBelowBlack: mosaic.keepsBelowBlack, into: pyramid, encoder: encoder,
                 )
             }
         }
     }
 
-    /// The four Menon passes. `spare` is a free full-resolution float texture, reused for green;
-    /// `noise` (white-balanced) and `noiseGain` set where the dual demosaic smooths.
+    /// The four Menon passes. `spare` is a free full-resolution float texture, reused for green
+    /// and made here when it's nil; `noise` (white-balanced) and `noiseGain` set where the dual demosaic smooths.
     private func encodeMenon(
         mosaic: any MTLTexture,
-        spare: any MTLTexture,
+        spare: (any MTLTexture)?,
         colors: [UInt8],
         params: DemosaicParams,
         noise: NoiseModel,
@@ -566,6 +600,7 @@ struct SessionBuilder {
         // Pass 1's estimates, then pass 3's partial RGB.
         let working = try texture(.rgba16Float)
         let directions = try texture(.r8Snorm)
+        let green = try spare ?? texture(.r32Float)
         var params = params
         var colors = colors
         func dispatch(_ pipeline: any MTLComputePipelineState, _ textures: [any MTLTexture]) {
@@ -578,8 +613,8 @@ struct SessionBuilder {
             encoder.dispatchGrid(width: width, height: height, pipeline: pipeline)
         }
         dispatch(kernels.menonDirectional, [mosaic, working])
-        dispatch(kernels.menonGreen, [mosaic, working, spare, directions])
-        dispatch(kernels.menonRBAtGreen, [mosaic, spare, working])
+        dispatch(kernels.menonGreen, [mosaic, working, green, directions])
+        dispatch(kernels.menonRBAtGreen, [mosaic, green, working])
         // Without noise every site counts as detail, which turns the blend off.
         let blend = dualDemosaic ? noise : NoiseModel(a: .zero, b: .zero)
         var model = [SIMD4<Float>(blend.a, 0), SIMD4<Float>(blend.b, 0)]
