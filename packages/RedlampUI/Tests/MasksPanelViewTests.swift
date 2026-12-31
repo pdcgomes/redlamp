@@ -230,6 +230,29 @@ struct MasksPanelViewTests {
         #expect(model.editedAdjustments(of: mask).isEmpty)
     }
 
+    @Test func `resetting the Adjustments panel leaves Amount and Detail, which are in the panel above`() async throws {
+        let (model, cleanup) = try await openEditor()
+        defer { cleanup() }
+        let panel = MasksPanelView(model: model)
+        let window = window(panel, height: 900)
+        defer { window.orderOut(nil) }
+        try await draw(0.4, in: model, window: window)
+        let mask = try #require(model.selectedMaskID)
+        let adjustments = try #require(panel.arrangedViews.last as? PanelSectionView)
+        model.setSliderValue(.maskAmount, 60)
+        model.setSliderValue(.maskDetail, 25)
+        model.setSliderValue(.localExposure, 0.5)
+
+        let menu = try #require(adjustments.headerMenu?())
+        let reset = try #require(menu.items.firstIndex { $0.title == "Reset Adjustments" })
+        menu.performActionForItem(at: reset)
+        #expect(model.editedAdjustments(of: mask).isEmpty)
+        #expect(model.recipe.mask(mask)?.amount == 60 && model.recipe.mask(mask)?.detail == 25)
+        let steps = model.history.count
+        menu.performActionForItem(at: reset)
+        #expect(model.history.count == steps, "with nothing left to reset, no step")
+    }
+
     @Test func `New Mask shows only once there are masks, as the picker makes the first`() async throws {
         let (model, cleanup) = try await openEditor()
         defer { cleanup() }

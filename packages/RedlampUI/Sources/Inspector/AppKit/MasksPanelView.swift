@@ -227,7 +227,7 @@ final class MasksPanelView: ColumnView {
             model: model,
             rows: views,
             editedItems: { [model] in model.editedAdjustments(of: id) },
-            reset: { [model] in model.resetMaskAdjustments(id) },
+            reset: { [model] in model.resetAdjustmentsPanel(of: id) },
         )
     }
 }

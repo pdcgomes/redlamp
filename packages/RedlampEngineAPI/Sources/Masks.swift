@@ -929,11 +929,17 @@ public struct MaskLayer: Sendable, Hashable, Identifiable {
         }
     }
 
-    public mutating func resetAdjustments() {
+    /// Puts what the mask does to the photo back to nothing. Amount and Detail stay as they are.
+    public mutating func clearAdjustments() {
         adjustments = [:]
         unknownAdjustments = [:]
         curves = nil
         pointColor = []
+    }
+
+    /// `clearAdjustments`, with Amount and Detail back at their defaults.
+    public mutating func resetAdjustments() {
+        clearAdjustments()
         amount = 100
         detail = 0
     }

@@ -363,6 +363,15 @@ public extension EditorModel {
         commit(next, .reset, "Reset \(mask.name)")
     }
 
+    /// Resets what the Adjustments panel holds, which its Edited chip counts. Amount and Detail are
+    /// in the mask's own panel, and stay.
+    func resetAdjustmentsPanel(of id: UUID) {
+        guard let mask = recipe.mask(id), let index = recipe.masks.firstIndex(where: { $0.id == id }) else { return }
+        var next = recipe
+        next.masks[index].clearAdjustments()
+        commit(next, .reset, "Reset \(mask.name)")
+    }
+
     func deleteAllMasks() {
         var next = recipe
         next.masks = []

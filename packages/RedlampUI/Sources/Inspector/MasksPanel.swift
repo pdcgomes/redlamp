@@ -64,7 +64,7 @@ import SwiftUI
                 }
                 MaskPanelSection(
                     panel: .adjustments, parameters: ParameterID.localParameters + ParameterID.pointColorParameters,
-                    reset: { model.resetMaskAdjustments(mask.id) },
+                    reset: { model.resetAdjustmentsPanel(of: mask.id) },
                 ) {
                     MaskEditedChip(mask: mask.id)
                 } content: {

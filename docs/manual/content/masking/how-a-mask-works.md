@@ -30,7 +30,7 @@ The selected mask
 : Headed by the mask's name, with Invert beside it: its Amount and Detail, its components, then the selected component's own settings.
 
 Adjustments
-: The selected mask's Effect menu and its adjustments; see [](#masking.adjustments). Its header shows how many kinds of adjustment the mask has changed, and double-clicking it resets them, as Reset Adjustments in the mask's menu does.
+: The selected mask's Effect menu and its adjustments; see [](#masking.adjustments). Its header shows how many kinds of adjustment the mask has changed, and double-clicking it resets those and leaves Amount and Detail alone. Reset Adjustments in the mask's menu in the list resets Amount and Detail too.
 
 ## Make a mask
 

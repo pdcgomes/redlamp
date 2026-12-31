@@ -64,6 +64,18 @@ struct MaskEffectTests {
         #expect(!mask.isAdjusted)
     }
 
+    @Test func `clearing a mask's adjustments keeps its Amount and Detail, and resetting them doesn't`() {
+        let before = adjustedMask()
+        var mask = before
+        mask.clearAdjustments()
+        #expect(!mask.isAdjusted && mask.pointColor.isEmpty)
+        #expect(mask.amount == 80 && mask.detail == 20 && mask.inverted)
+        #expect(mask.components == before.components && mask.name == before.name)
+        mask.resetAdjustments()
+        #expect(mask.amount == 100 && mask.detail == 0)
+        #expect(mask.components == before.components && mask.inverted)
+    }
+
     @Test func `an effect saved from a mask keeps its sliders, Color and curves, and sets another mask to them`(
     ) throws {
         let source = adjustedMask()
