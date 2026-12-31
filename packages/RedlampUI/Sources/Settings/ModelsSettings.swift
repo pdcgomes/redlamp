@@ -16,7 +16,7 @@ struct ModelsSettings: View {
                 if models.isEmpty {
                     Text("No downloadable models.").foregroundStyle(.secondary)
                 }
-                ForEach(models) { model in
+                ForEach(models, id: \.identity) { model in
                     row(model)
                 }
             } footer: {
@@ -80,7 +80,7 @@ struct ModelsSettings: View {
                 }
             }
             Spacer()
-            if let fraction = progress[model.id] {
+            if let fraction = progress[model.identity] {
                 ProgressView(value: fraction).frame(width: 90)
             } else {
                 switch model.state {
@@ -105,11 +105,11 @@ struct ModelsSettings: View {
 
     private func download(_ model: ModelInfo) async {
         failure = nil
-        progress[model.id] = 0
-        defer { progress[model.id] = nil }
+        progress[model.identity] = 0
+        defer { progress[model.identity] = nil }
         do {
-            try await engine.downloadModel(model.id) { fraction in
-                Task { @MainActor in progress[model.id] = fraction }
+            try await engine.downloadModel(model.id, version: model.version) { fraction in
+                Task { @MainActor in progress[model.identity] = fraction }
             }
         } catch {
             failure = "\(model.name) couldn't be downloaded: \(error)"
@@ -120,7 +120,7 @@ struct ModelsSettings: View {
     private func remove(_ model: ModelInfo) async {
         failure = nil
         do {
-            try await engine.removeModel(model.id)
+            try await engine.removeModel(model.id, version: model.version)
         } catch {
             failure = "\(model.name) couldn't be removed: \(error)"
         }

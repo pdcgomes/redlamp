@@ -114,13 +114,18 @@ public protocol EditingEngine: AnyObject, Sendable {
     /// this Mac yet: Segment Anything 2.1 and Depth Anything 3 for Sky.
     func modelsImproving(_ kind: MaskKind) async -> [ModelInfo]
 
-    /// The downloadable models and their state.
+    /// The downloadable models and their state: the newest version of each, and older ones on this Mac.
     func models() async -> [ModelInfo]
 
-    /// Downloads a model (`progress` gets 0...1 from any thread).
+    /// Downloads a model's newest version (`progress` gets 0...1 from any thread).
     func downloadModel(_ id: String, progress: @escaping @Sendable (Double) -> Void) async throws
 
     func removeModel(_ id: String) async throws
+
+    /// The same for one version, for an edit that names it and for Settings.
+    func downloadModel(_ id: String, version: Int, progress: @escaping @Sendable (Double) -> Void) async throws
+
+    func removeModel(_ id: String, version: Int) async throws
 
     /// A fast preview for the filmstrip, usually the file's embedded thumbnail.
     func thumbnail(for url: URL, maxPixelSize: Int) async -> CGImage?
@@ -268,6 +273,16 @@ public extension EditingEngine {
 
     func modelsImproving(_: MaskKind) async -> [ModelInfo] {
         []
+    }
+
+    func downloadModel(
+        _ id: String, version _: Int, progress: @escaping @Sendable (Double) -> Void,
+    ) async throws {
+        try await downloadModel(id, progress: progress)
+    }
+
+    func removeModel(_ id: String, version _: Int) async throws {
+        try await removeModel(id)
     }
 
     func pointColorInput(sampledAt _: CGPoint, radius _: Double, recipe _: EditRecipe) async -> OKLCh? {

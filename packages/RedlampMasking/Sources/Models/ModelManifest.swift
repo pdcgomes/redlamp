@@ -1,8 +1,8 @@
 import Foundation
 
 /// One model version: what it is for, the files that make it up, and where its licences and
-/// training data stand. Each lives in `Resources/Models/<id>.json`; the licence gate
-/// (`scripts/check-model-licenses.py`) reads the same files.
+/// training data stand. Each lives in `Resources/Models/<id>.json`, and an older version of an AI Denoise
+/// model in `<id>-v<version>.json`; the licence gate (`scripts/check-model-licenses.py`) reads the same files.
 public struct ModelManifest: Codable, Sendable, Hashable, Identifiable {
     public struct File: Codable, Sendable, Hashable {
         public var path: String
@@ -46,6 +46,8 @@ public struct ModelManifest: Codable, Sendable, Hashable, Identifiable {
     /// that it hasn't been tested on them.
     public var testedMemory: Int?
     public var notes: String?
+    /// How AI Denoise runs it, for the models it uses.
+    public var denoise: Denoise?
 
     /// Whether a Mac with `memory` bytes runs it (this Mac's by default).
     public func fits(memory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Bool {
@@ -90,8 +92,10 @@ public struct ModelManifest: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// The models Redlamp knows, from the bundled manifests.
+/// The models Redlamp knows, from the bundled manifests. An AI Denoise model's older versions stay
+/// listed, since edits name the version that made them.
 public enum ModelCatalog {
+    /// By id, the newest version of each first, so the first with an id is the one to offer.
     public static let all: [ModelManifest] = {
         let bundle = Bundle(for: BundleToken.self)
         // Resources are copied flat into the framework.
@@ -99,8 +103,12 @@ public enum ModelCatalog {
         return urls.compactMap { url in
             (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(ModelManifest.self, from: $0) }
         }
-        .sorted { $0.id < $1.id }
+        .sorted(by: inOrder)
     }()
+
+    static func inOrder(_ first: ModelManifest, _ second: ModelManifest) -> Bool {
+        first.id == second.id ? first.version > second.version : first.id < second.id
+    }
 
     public static let evaluationModelsKey = "app.redlamp.evaluationModels"
 
@@ -117,6 +125,10 @@ public enum ModelCatalog {
 
     public static func manifest(_ id: String) -> ModelManifest? {
         all.first { $0.id == id }
+    }
+
+    public static func manifest(_ id: String, version: Int) -> ModelManifest? {
+        all.first { $0.id == id && $0.version == version }
     }
 
     private final class BundleToken {}

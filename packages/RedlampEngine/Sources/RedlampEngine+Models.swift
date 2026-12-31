@@ -38,7 +38,10 @@ public extension RedlampEngine {
     func models() async -> [ModelInfo] {
         var infos: [ModelInfo] = []
         for manifest in ModelCatalog.offered {
-            await infos.append(info(manifest))
+            let info = await info(manifest)
+            if info.state != .notDownloaded || infos.last?.id != manifest.id {
+                infos.append(info)
+            }
         }
         return infos
     }
@@ -81,6 +84,15 @@ public extension RedlampEngine {
         try await ModelStore.shared.download(manifest, progress: progress)
     }
 
+    func downloadModel(
+        _ id: String, version: Int, progress: @escaping @Sendable (Double) -> Void,
+    ) async throws {
+        guard let manifest = ModelCatalog.manifest(id, version: version) else {
+            throw ModelStoreError.unknownModel("\(id) version \(version)")
+        }
+        try await ModelStore.shared.download(manifest, progress: progress)
+    }
+
     /// Removes model files this build can't use: older versions, their compiles, and downloads
     /// cut short (`ModelStore.removeOutdated`). For the app to call once a launch.
     static func removeOutdatedModels() async {
@@ -96,6 +108,13 @@ public extension RedlampEngine {
 
     func removeModel(_ id: String) async throws {
         guard let manifest = ModelCatalog.manifest(id) else { throw ModelStoreError.unknownModel(id) }
+        try await ModelStore.shared.remove(manifest)
+    }
+
+    func removeModel(_ id: String, version: Int) async throws {
+        guard let manifest = ModelCatalog.manifest(id, version: version) else {
+            throw ModelStoreError.unknownModel("\(id) version \(version)")
+        }
         try await ModelStore.shared.remove(manifest)
     }
 
@@ -116,7 +135,7 @@ public extension RedlampEngine {
             trainingData: manifest.licenses.data, minimumMemory: manifest.minimumMemory, fitsThisMac: manifest.fits(),
             testedMemory: manifest.testedMemory, testedOnThisMac: manifest.isTested(),
             codeLicence: manifest.licenses.code, page: manifest.page,
-            licenceFile: local.map { $0.appending(path: "LICENSE.txt") },
+            licenceFile: local.map { $0.appending(path: "LICENSE.txt") }, version: manifest.version,
         )
     }
 }

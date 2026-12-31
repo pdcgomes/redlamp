@@ -10,6 +10,8 @@ public struct ModelInfo: Sendable, Hashable, Identifiable {
     }
 
     public var id: String
+    /// Two versions of one model share its `id`: `identity` tells them apart.
+    public var version: Int
     public var name: String
     public var purpose: String
     public var downloadBytes: Int
@@ -45,8 +47,9 @@ public struct ModelInfo: Sendable, Hashable, Identifiable {
         isCleared: Bool = true, isPublished: Bool = true, decision: String? = nil, licence: String? = nil,
         licenceURL: URL? = nil, trainingData: [String] = [], minimumMemory: Int? = nil, fitsThisMac: Bool = true,
         testedMemory: Int? = nil, testedOnThisMac: Bool = true, codeLicence: String? = nil, page: URL? = nil,
-        licenceFile: URL? = nil,
+        licenceFile: URL? = nil, version: Int = 1,
     ) {
+        self.version = version
         self.codeLicence = codeLicence
         self.page = page
         self.licenceFile = licenceFile
@@ -66,6 +69,11 @@ public struct ModelInfo: Sendable, Hashable, Identifiable {
         self.decision = decision
         self.licence = licence
         self.licenceURL = licenceURL
+    }
+
+    /// This version of this model.
+    public var identity: String {
+        "\(id)-v\(version)"
     }
 
     public var formattedSize: String {

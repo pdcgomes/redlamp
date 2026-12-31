@@ -43,8 +43,8 @@ struct AcknowledgementsView: View {
                     if models.isEmpty {
                         Text("None in this build").foregroundStyle(.secondary)
                     }
-                    ForEach(models) { info in
-                        Text(info.name).tag(AcknowledgementsModel.Entry.model(info.id))
+                    ForEach(models, id: \.identity) { info in
+                        Text(info.name).tag(AcknowledgementsModel.Entry.model(info.identity))
                     }
                 } else {
                     ProgressView().controlSize(.small)
@@ -65,8 +65,8 @@ struct AcknowledgementsView: View {
             if let component = model.components.first(where: { $0.name == name }) {
                 componentDetail(component)
             }
-        case let .model(id):
-            if let info = model.models?.first(where: { $0.id == id }) {
+        case let .model(identity):
+            if let info = model.models?.first(where: { $0.identity == identity }) {
                 modelDetail(info)
             }
         }

@@ -40,6 +40,7 @@ public actor ModelStore {
     }
 
     public let root: URL
+    /// By model version (`key`), since two versions of one model can download at once.
     private var progress: [String: Double] = [:]
 
     /// Only builds set up for Apple-hosted asset packs use them (App Store and TestFlight).
@@ -74,7 +75,7 @@ public actor ModelStore {
     }
 
     public func state(of manifest: ModelManifest) -> State {
-        if let fraction = progress[manifest.id] {
+        if let fraction = progress[Self.key(manifest)] {
             return .downloading(fraction)
         }
         return location(of: manifest) == nil ? .notDownloaded : .ready
@@ -97,8 +98,8 @@ public actor ModelStore {
         guard manifest.isPublished else {
             throw ModelStoreError.download("\(manifest.name) isn't published yet; its notes say how to build it")
         }
-        progress[manifest.id] = 0
-        defer { progress[manifest.id] = nil }
+        progress[Self.key(manifest)] = 0
+        defer { progress[Self.key(manifest)] = nil }
         if Self.usesAssetPacks, let pack = try? await AssetPackManager.shared.assetPack(withID: manifest.assetPack) {
             try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
             if let ready = location(of: manifest) {
@@ -125,7 +126,8 @@ public actor ModelStore {
     /// Removes what this build can't use: older versions of the catalogue's models, their
     /// compiles and compiles of models it doesn't list, and the staging of downloads cut short.
     /// A version newer than the catalogue's, or a model it doesn't list, may be a newer
-    /// Redlamp's, so those downloads stay.
+    /// Redlamp's, so those downloads stay. So does an older AI Denoise model the catalogue still lists:
+    /// the edits that name it need it to make their result again.
     public func removeOutdated(
         catalog: [ModelManifest] = ModelCatalog.all, compiled: URL = CompiledModels.root, now: Date = Date(),
     ) {
@@ -135,18 +137,19 @@ public actor ModelStore {
             at: root, includingPropertiesForKeys: [.contentModificationDateKey],
         ) else { return }
         let current = Dictionary(catalog.map { ($0.id, $0.version) }, uniquingKeysWith: max)
+        let kept = Dictionary(grouping: catalog.filter { $0.denoise != nil }, by: \.id).mapValues { $0.map(\.version) }
         for item in items {
             let name = item.lastPathComponent
             if name.hasPrefix(".") {
                 let modified = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
                     .contentModificationDate ?? .distantPast
-                let ours = progress.keys.contains { name.hasPrefix(".\($0)-") }
+                let ours = progress.keys.contains { name == ".\($0)" }
                 if !ours, now.timeIntervalSince(modified) > Self.leftoverAge {
                     try? fileManager.removeItem(at: item)
                 }
             } else if let version = current[name],
                       let versions = try? fileManager.contentsOfDirectory(atPath: item.path) {
-                for old in versions.compactMap(Int.init) where old < version {
+                for old in versions.compactMap(Int.init) where old < version && kept[name]?.contains(old) != true {
                     try? fileManager.removeItem(at: item.appending(path: "\(old)"))
                 }
             }
@@ -162,7 +165,11 @@ public actor ModelStore {
     /// Where a download collects its files; it stays after a failure, so the next attempt keeps
     /// the files that arrived whole and resumes the one that didn't.
     private func staging(for manifest: ModelManifest) -> URL {
-        root.appending(path: ".\(manifest.id)-\(manifest.version)")
+        root.appending(path: ".\(Self.key(manifest))")
+    }
+
+    private static func key(_ manifest: ModelManifest) -> String {
+        "\(manifest.id)-\(manifest.version)"
     }
 
     private func downloadDirectly(
@@ -187,7 +194,7 @@ public actor ModelStore {
                 }
             }
             done += file.bytes
-            progress[manifest.id] = Double(done) / total
+            progress[Self.key(manifest)] = Double(done) / total
             throttled(Double(done) / total)
         }
         let final = directory(for: manifest)

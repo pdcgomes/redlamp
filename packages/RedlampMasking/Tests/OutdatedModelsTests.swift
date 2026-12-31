@@ -12,13 +12,15 @@ struct OutdatedModelsTests {
         base.appending(path: "CompiledModels")
     }
 
-    private func manifest(_ id: String, version: Int) throws -> ModelManifest {
+    private func manifest(_ id: String, version: Int, denoises: Bool = false) throws -> ModelManifest {
         let json = """
         {"id":"\(id)","version":\(version),"name":"Test","purpose":"Tests","provider":"test",
          "assetPack":"models.\(id).v\(version)","source":"https://example.com/","computeUnits":"cpuAndGPU",
          "cleared":true,"evaluationOnly":false,"files":[],"licenses":{"code":"MIT","weights":"MIT","data":[]}}
         """
-        return try JSONDecoder().decode(ModelManifest.self, from: Data(json.utf8))
+        var manifest = try JSONDecoder().decode(ModelManifest.self, from: Data(json.utf8))
+        manifest.denoise = denoises ? try DenoiseManifestTests.manifest().denoise : nil
+        return manifest
     }
 
     private func make(_ paths: [String], in root: URL, modified: Date = Date()) throws {
@@ -40,6 +42,23 @@ struct OutdatedModelsTests {
         try await store.removeOutdated(catalog: [manifest("depth", version: 2)], compiled: compiled)
         #expect(try contents("Models/depth") == ["2", "3"])
         #expect(try contents("Models") == ["depth", "retired"])
+    }
+
+    /// An edit names the AI Denoise version that made its result, so the catalogue keeps listing it (DN-08).
+    @Test func `an older version of a denoise model stays with its compile while the catalogue lists it`() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        try make(["denoise/1", "denoise/2", "denoise/3", "depth/1", "depth/2"], in: models)
+        try make(
+            ["denoise-v1-D.mlmodelc", "denoise-v2-D.mlmodelc", "denoise-v3-D.mlmodelc", "depth-v1-D.mlmodelc"],
+            in: compiled,
+        )
+        try await ModelStore(root: models).removeOutdated(catalog: [
+            manifest("denoise", version: 3, denoises: true), manifest("denoise", version: 1, denoises: true),
+            manifest("depth", version: 2),
+        ], compiled: compiled)
+        #expect(try contents("Models/denoise") == ["1", "3"])
+        #expect(try contents("Models/depth") == ["2"])
+        #expect(try contents("CompiledModels") == ["denoise-v1-D.mlmodelc", "denoise-v3-D.mlmodelc"])
     }
 
     @Test func `compiles of versions the catalogue doesn't list go`() async throws {
