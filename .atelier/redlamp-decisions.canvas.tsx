@@ -25,6 +25,14 @@ const decisions = [
     ],
   },
   {
+    name: 'fixtureMirror', title: "Should CI's sample photos be kept on GitHub?", links: [],
+    why: 'CI on main failed again at its first download: raw.pixls.us did not answer, as in the run before. My retries only help with a short interruption. The build Mac should have the same files. They are public domain (CC0), about 1.2 GB for the largest set, and I would attach them to a release in the Redlamp repository.',
+    options: [
+      { value: 'mirror', label: 'Yes, copy them from the Mac tomorrow (recommended)' },
+      { value: 'wait', label: 'No, wait for raw.pixls.us to answer again' },
+    ],
+  },
+  {
     name: 'lensProcess', title: 'How should Canon and Nikon lens corrections arrive?', links: [558, 576],
     why: "Nikon Z files are well described and ready to build. Canon's R cameras are harder: some of the format is still unknown. Photos already edited keep their look until you update them, which needs a new process version each time this ships.",
     options: [

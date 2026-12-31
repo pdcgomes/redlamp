@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T16:24:45+00:00",
+  "updated": "2026-12-31T16:25:44+00:00",
   "links": [
     {
       "label": "Repository",
@@ -49,9 +49,9 @@
     },
     {
       "id": "decisions-2026-12-31-c",
-      "title": "Answer two questions and tick what's next",
-      "detail": "On the Redlamp decisions page: what must happen before AutoShade ships as AI Denoise, and how Canon and Nikon lens corrections arrive.",
-      "unblocks": "AI Denoise's model and the next process version",
+      "title": "Answer three questions and tick what's next",
+      "detail": "On the Redlamp decisions page: whether CI's sample photos are kept on GitHub, what must happen before AutoShade ships as AI Denoise, and how Canon and Nikon lens corrections arrive.",
+      "unblocks": "CI on main, AI Denoise's model and the next process version",
       "blocking": false
     },
     {
@@ -93,7 +93,7 @@
             {
               "title": "#563: main builds with Xcode 26",
               "state": "done",
-              "note": "merged; CI on main is being run again after a download timed out"
+              "note": "merged; CI hasn't built it yet, as raw.pixls.us isn't answering"
             },
             {
               "title": "#557: Masking tool in three panels",
@@ -607,6 +607,11 @@
     {
       "at": "2026-12-31T16:24:45+00:00",
       "text": "Prepared the build Mac session: a page of ten checks, a runbook with a plan to measure #565, and draft 0.3.6 release notes (claude/0.3.6-prep). Researched Canon's and Nikon's built-in lens corrections (claude/lens-canon-nikon). The CI changes are on the 0.3.6 branch.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T16:25:44+00:00",
+      "text": "CI on main failed again before building: raw.pixls.us timed out on the first sample photo in both jobs, as in the first attempt. Proposed keeping the samples on GitHub.",
       "who": "Claude"
     }
   ]
