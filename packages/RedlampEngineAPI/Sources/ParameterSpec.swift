@@ -321,6 +321,17 @@ public enum ParameterCatalog {
         ParameterSpec(
             .noiseColorSmoothness, "Smoothness", range: 0 ... 100, default: 50, format: .integer,
         ),
+        ParameterSpec(
+            .aiDenoise, "AI Denoise", range: 0 ... 1, format: .integer, availability: .planned(phase: "0.4.0"),
+        ),
+        ParameterSpec(
+            .aiDenoiseLuminance, "AI Denoise Luminance", range: 0 ... 100, default: 80, format: .integer,
+            availability: .planned(phase: "0.4.0"),
+        ),
+        ParameterSpec(
+            .aiDenoiseColor, "AI Denoise Color", range: 0 ... 100, default: 100, format: .integer,
+            availability: .planned(phase: "0.4.0"),
+        ),
 
         ParameterSpec(.lensDistortion, "Distortion"),
         ParameterSpec(.lensVignetting, "Vignetting"),

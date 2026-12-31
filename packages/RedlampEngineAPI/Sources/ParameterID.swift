@@ -93,6 +93,11 @@ public enum ParameterID: String, CaseIterable, Codable, Sendable, Hashable {
     case noiseColor = "detail.noise.color"
     case noiseColorDetail = "detail.noise.colorDetail"
     case noiseColorSmoothness = "detail.noise.colorSmoothness"
+    /// AI Denoise's switch: 1 denoises the raw with the model `EditRecipe.aiDenoise` names.
+    case aiDenoise = "detail.aiDenoise"
+    /// How much of the luminance and colour noise the model removed stays removed, in percent.
+    case aiDenoiseLuminance = "detail.aiDenoiseLuminance"
+    case aiDenoiseColor = "detail.aiDenoiseColor"
 
     // Lens corrections
     case lensDistortion = "lens.distortion"

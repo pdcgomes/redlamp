@@ -135,6 +135,7 @@
         "provenance": { "$ref": "#/$defs/provenance" },
         "exposureAnchor": { "$ref": "#/$defs/exposureAnchor" },
         "lensProfile": { "$ref": "#/$defs/lensProfile" },
+        "aiDenoise": { "$ref": "#/$defs/aiDenoise" },
         "crop": { "$ref": "#/$defs/cropRect", "default": { "left": 0, "top": 0, "right": 1, "bottom": 1 } },
         "orientation": { "$ref": "#/$defs/orientation", "default": { "quarterTurns": 0, "mirrored": false } },
         "panelsOff": {
@@ -223,6 +224,9 @@
         "detail.noise.color": { "type": "number", "minimum": 0, "maximum": 100, "default": 25, "description": "Noise reduction: Color." },
         "detail.noise.colorDetail": { "type": "number", "minimum": 0, "maximum": 100, "default": 50, "description": "Noise reduction: Color Detail." },
         "detail.noise.colorSmoothness": { "type": "number", "minimum": 0, "maximum": 100, "default": 50, "description": "Noise reduction: Color Smoothness." },
+        "detail.aiDenoise": { "type": "number", "minimum": 0, "maximum": 1, "default": 0, "description": "AI Denoise, a switch: 1 denoises the raw with the model aiDenoise names." },
+        "detail.aiDenoiseLuminance": { "type": "number", "minimum": 0, "maximum": 100, "default": 80, "description": "How much of the luminance noise AI Denoise removed stays removed, in percent." },
+        "detail.aiDenoiseColor": { "type": "number", "minimum": 0, "maximum": 100, "default": 100, "description": "How much of the colour noise AI Denoise removed stays removed, in percent." },
         "lens.distortion": { "type": "number", "minimum": -100, "maximum": 100, "default": 0, "description": "Manual lens correction: Distortion." },
         "lens.vignetting": { "type": "number", "minimum": -100, "maximum": 100, "default": 0, "description": "Manual lens correction: Vignetting." },
         "lens.vignettingMidpoint": { "type": "number", "minimum": 0, "maximum": 100, "default": 50, "description": "Manual lens correction: Vignetting Midpoint." },
@@ -358,6 +362,16 @@
         "fileName": { "type": "string", "description": "Its file's name, which finds it before the name does, whatever its case." }
       },
       "additionalProperties": false
+    },
+    "aiDenoise": {
+      "description": "The model AI Denoise uses, written when it's first turned on. Its result is a cache on the Mac, never in the package.",
+      "type": "object",
+      "required": ["model", "modelVersion"],
+      "properties": {
+        "model": { "type": "string", "description": "The model's id in Redlamp's catalogue." },
+        "modelVersion": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": { "description": "Fields written by a newer Redlamp: kept and written back unchanged." }
     },
     "appliedRecipe": {
       "description": "The .redrecipe the edit was last built from. Provenance only: rendering never reads it.",

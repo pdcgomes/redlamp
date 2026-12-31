@@ -53,7 +53,14 @@ struct HandCodedTypeTests {
         recipe.provenance = provenance
         try check(
             recipe, renamed: ["whiteBalanceMode": "whiteBalance"],
-            notWritten: ["pointColor", "panelsOff", "unknownPanelsOff", "channelCurves", "lensProfileChoice"],
+            notWritten: [
+                "pointColor",
+                "panelsOff",
+                "unknownPanelsOff",
+                "channelCurves",
+                "lensProfileChoice",
+                "aiDenoise",
+            ],
         )
         var colored = recipe
         colored.pointColor = [Self.pickedSwatch]
@@ -65,12 +72,14 @@ struct HandCodedTypeTests {
             name: "Mine (Helios 44-2)",
             fileName: "Helios.lcp",
         )
+        colored.aiDenoise = AIDenoiseChoice(model: "redlamp-denoise", modelVersion: 1)
         colored.panelsOff = [.detail, .lens]
         try check(colored, renamed: [
             "whiteBalanceMode": "whiteBalance", "unknownPanelsOff": "panelsOff", "channelCurves": "pointCurveRed",
             "lensProfileChoice": "lensProfile",
         ])
         try check(#require(everything.recipe.exposureAnchor))
+        try check(#require(colored.aiDenoise))
         try check(#require(everything.snapshots.first))
         var metadata = try #require(everything.metadata)
         metadata.originalName = "IMG_0001.ARW"

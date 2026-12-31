@@ -128,6 +128,7 @@ Builds from before versions keep `versions` as an unknown key, and show and edit
 | `provenance` | object? | | Where an edit converted from Lightroom's develop settings came from. Provenance only; rendering never reads it. See [Provenance](#provenance). |
 | `exposureAnchor` | object? | | `{"stops", "source", "camera"}`: where the photo's camera puts a metered grey, under Redlamp Reproduction and, from process 16, under every look. See [Exposure anchor](#exposure-anchor). |
 | `lensProfile` | object? | Default | `{"setup", "name", "fileName"}`, `setup` required: the lens profile chosen in the Lens Corrections panel. See [Lens profile](#lens-profile). |
+| `aiDenoise` | object? | | `{"model", "modelVersion"}`, both required: the model AI Denoise uses. Written when AI Denoise is first turned on, and kept when it's turned off. See [AI Denoise](#ai-denoise). |
 | `crop` | rect | full frame | Written only when it isn't the full frame. See [Crop and geometry](#crop-and-geometry). |
 | `orientation` | object | none | Written only when the photo is turned or flipped. See [Crop and geometry](#crop-and-geometry). |
 | `panelsOff` | [string] | `[]` | The Develop panels switched off, in panel order. Written only when a panel is off. See [Panel switches](#panel-switches). |
@@ -181,6 +182,19 @@ The lens profile chosen in the Lens Corrections panel's Setup, Make, Model and P
 
 A named profile that isn't on the Mac, or can't fit the photo, leaves the photo with what it would have at Default, and the panel says so. A profile made on another body, or for another frame, is scaled to the photo's as process 17 scales a matched one.
 
+### AI Denoise
+
+`detail.aiDenoise` in `values` is AI Denoise's switch, and `aiDenoise` names the model that removes the noise from the raw:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `model` | string | **Required.** The model's id in Redlamp's catalogue. |
+| `modelVersion` | integer | **Required.** Its version, from 1. A version never changes once published, so an edit keeps rendering as it did when a newer one ships. |
+
+The denoised photo is a cache on the Mac that made it, never in the package: a reader without it, or without the model, renders the photo without AI Denoise and keeps the field. An edit with the switch on and no `aiDenoise`, as a recipe leaves one, uses the newest model that takes the photo's sensor. Fields a newer Redlamp adds inside it are kept and written back unchanged. The setting is off by default and changes no process version.
+
+No released Redlamp renders AI Denoise yet. Builds from before it keep the field and its values as unknown and render without it.
+
 ### Provenance
 
 An edit converted from Lightroom's develop settings, from a Lightroom Classic catalog or from XMP, records where it came from, once, when it's converted (EDT-23, EDT-12). Editing the photo afterwards keeps it, and so does a version made from the edit; copying and pasting settings doesn't carry it to another photo. Rendering never reads it, and an edit without it is one made in Redlamp.
@@ -230,6 +244,9 @@ Builds from before `provenance` keep it as an unknown key.
 | `detail.noise.luminanceDetail` | 0…100 | 50 | |
 | `detail.noise.color` | 0…100 | 25 | |
 | `detail.noise.{colorDetail,colorSmoothness}` | 0…100 | 50 | |
+| `detail.aiDenoise` | 0…1 | 0 | AI Denoise, a switch. See [AI Denoise](#ai-denoise). |
+| `detail.aiDenoiseLuminance` | 0…100 | 80 | How much of the luminance noise AI Denoise removed stays removed, in percent. |
+| `detail.aiDenoiseColor` | 0…100 | 100 | The same for colour noise. |
 | `lens.{distortion,vignetting}` | −100…100 | 0 | Manual lens corrections. |
 | `lens.vignettingMidpoint` | 0…100 | 50 | |
 | `lens.profile` | 0…1 | 1 | Enable Profile Corrections, a switch: 1 applies the lens correction the photo's file carries, from process 5 (Fujifilm's from process 6). |

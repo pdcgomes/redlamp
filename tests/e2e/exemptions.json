@@ -108,6 +108,18 @@
     {
       "claim": "feature.saving.disks",
       "reason": "Needs iCloud Drive or an external or network disk; the conflict merges and coordinated writes are unit-tested (SidecarSafetyTests, OtherWriterTests)"
+    },
+    {
+      "claim": "parameter.detail.aiDenoise",
+      "reason": "AI Denoise renders nothing and has no control yet; the scenario develop.ai-denoise comes with its last step (DN-08)"
+    },
+    {
+      "claim": "parameter.detail.aiDenoiseLuminance",
+      "reason": "AI Denoise renders nothing and has no control yet; the scenario develop.ai-denoise comes with its last step (DN-08)"
+    },
+    {
+      "claim": "parameter.detail.aiDenoiseColor",
+      "reason": "AI Denoise renders nothing and has no control yet; the scenario develop.ai-denoise comes with its last step (DN-08)"
     }
   ]
 }

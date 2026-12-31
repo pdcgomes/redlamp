@@ -2324,7 +2324,8 @@ public final class EditorModel {
             case .pointCurve: CurveChannel.allCases.contains { pointCurve($0) != EditRecipe.linearPointCurve }
             case .pointColor: hasPointColor
             case .lensProfile: lensProfileChoice != nil
-            case .crop, .orientation, .processVersion, .spots: false
+            // AI Denoise keeps its model while it's off, which edits nothing.
+            case .crop, .orientation, .processVersion, .spots, .aiDenoise: false
             }
         }
     }

@@ -29,6 +29,28 @@ public extension ExposureAnchor {
     }
 }
 
+public extension AIDenoiseChoice {
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+        case model, modelVersion
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        model = try container.decode(String.self, forKey: .model)
+        modelVersion = try container.decode(Int.self, forKey: .modelVersion)
+        unknownFields = try decoder.container(keyedBy: DynamicCodingKey.self)
+            .unknownFields(excluding: Set(CodingKeys.allCases.map(\.stringValue)))
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var unknown = encoder.container(keyedBy: DynamicCodingKey.self)
+        try unknown.encode(unknownFields)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(model, forKey: .model)
+        try container.encode(modelVersion, forKey: .modelVersion)
+    }
+}
+
 public extension AppliedRecipe {
     private enum CodingKeys: String, CodingKey, CaseIterable {
         case id, version, name, amount

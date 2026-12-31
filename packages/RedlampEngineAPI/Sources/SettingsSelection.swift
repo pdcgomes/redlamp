@@ -21,6 +21,8 @@ public enum EditField: String, Sendable, Hashable, CaseIterable {
     case spots
     /// The lens profile the Lens Corrections panel chose (LNS-15).
     case lensProfile
+    /// The model AI Denoise uses, and its version.
+    case aiDenoise
 }
 
 /// One line of the checklist.
@@ -102,6 +104,12 @@ public struct SettingsGroup: Sendable, Hashable, Identifiable {
             ),
         ]),
         SettingsGroup(id: "detail", name: "Detail", items: [
+            SettingsItem(
+                "detail.aiDenoise",
+                "AI Denoise",
+                [.aiDenoise, .aiDenoiseLuminance, .aiDenoiseColor],
+                fields: [.aiDenoise],
+            ),
             SettingsItem(
                 "detail.sharpening",
                 "Sharpening",
@@ -375,6 +383,7 @@ public extension EditRecipe {
         case .processVersion: processVersion == other.processVersion
         case .spots: spots == other.spots
         case .lensProfile: lensProfileChoice == other.lensProfileChoice
+        case .aiDenoise: aiDenoise == other.aiDenoise
         }
     }
 
@@ -395,6 +404,7 @@ public extension EditRecipe {
         case .processVersion: processVersion = source.processVersion
         case .spots: spots = source.spots
         case .lensProfile: lensProfileChoice = source.lensProfileChoice
+        case .aiDenoise: aiDenoise = source.aiDenoise
         }
     }
 }

@@ -184,6 +184,16 @@ public struct EditRecipe: Sendable, Hashable {
         }
     }
 
+    /// The model AI Denoise uses, written when its switch is first turned on and kept when it's turned
+    /// off, so turning it on again finds the same result.
+    public var aiDenoise: AIDenoiseChoice? {
+        didSet {
+            if aiDenoise != oldValue {
+                turnOn(.detail)
+            }
+        }
+    }
+
     /// The crop, in the straightened frame (see `GeometryMap`); its angle is `cropAngle`.
     public var crop: CropRect = .full
     /// The user's rotation and flip, after the camera's orientation.
@@ -274,6 +284,7 @@ public struct EditRecipe: Sendable, Hashable {
             // From process 16 every raw's edit gets its camera's anchor when it's made (CAM-29).
             && (exposureAnchor == nil || processVersion >= 16)
             && lensProfileChoice == nil
+            && aiDenoise == nil
             && crop.isFull
             && orientation.isIdentity
             && panelsOff.isEmpty
@@ -305,7 +316,7 @@ extension EditRecipe: Codable {
         case version, processVersion, treatment, baseLook, whiteBalance, pointCurve, values, pointColor, masks
         case pointCurveRed, pointCurveGreen, pointCurveBlue
         case appliedRecipe, exposureAnchor, crop, orientation, spots, panelsOff
-        case lensProfile, provenance
+        case lensProfile, provenance, aiDenoise
         /// Format version 1's name for `baseLook`; read, never written.
         case profile
 
@@ -346,6 +357,7 @@ extension EditRecipe: Codable {
         provenance = try container.decodeIfPresent(EditProvenance.self, forKey: .provenance)
         exposureAnchor = try container.decodeIfPresent(ExposureAnchor.self, forKey: .exposureAnchor)
         lensProfileChoice = try container.decodeIfPresent(LensProfileChoice.self, forKey: .lensProfile)
+        aiDenoise = try container.decodeIfPresent(AIDenoiseChoice.self, forKey: .aiDenoise)
         crop = try container.decodeIfPresent(CropRect.self, forKey: .crop) ?? .full
         orientation = try container.decodeIfPresent(ImageOrientation.self, forKey: .orientation) ?? .identity
         // After the settings, whose setters turn panels on.
@@ -387,6 +399,7 @@ extension EditRecipe: Codable {
         try container.encodeIfPresent(provenance, forKey: .provenance)
         try container.encodeIfPresent(exposureAnchor, forKey: .exposureAnchor)
         try container.encodeIfPresent(lensProfileChoice, forKey: .lensProfile)
+        try container.encodeIfPresent(aiDenoise, forKey: .aiDenoise)
         if !crop.isFull {
             try container.encode(crop, forKey: .crop)
         }

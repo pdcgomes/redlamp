@@ -547,6 +547,9 @@ enum RichSidecar {
             setup: .custom, name: "Adobe (Canon EF 24-70mm f/2.8L II USM)",
             fileName: "Canon EOS 5D Mark III (Canon EF 24-70mm f2.8L II USM) - RAW.lcp",
         )
+        recipe[.aiDenoise] = 1
+        recipe[.aiDenoiseLuminance] = 70
+        recipe.aiDenoise = AIDenoiseChoice(model: "redlamp-denoise", modelVersion: 1)
         recipe.pointColor = [
             PointColorSwatch(
                 color: .oklch(OKLCh(lightness: 0.64, chroma: 0.08, hue: 48)),
