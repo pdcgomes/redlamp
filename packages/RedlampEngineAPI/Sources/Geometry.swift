@@ -141,7 +141,8 @@ public struct GeometryMap: Sendable, Equatable {
     }
 
     /// The lens profile an edit applies: from the correction's process version (5, 6 for Fujifilm's,
-    /// 16 for Panasonic's and OM System's, 17 for a lens profile only process 17 matches), while
+    /// 16 for Panasonic's and OM System's, 17 for a lens profile only process 17 matches, 22 for
+    /// Nikon's), while
     /// Enable Profile Corrections and the Lens Corrections panel are on.
     public static func profile(_ lens: LensCorrection?, recipe: EditRecipe) -> LensCorrection? {
         guard let lens, recipe.processVersion >= lens.process, recipe.isOn(.lens), recipe[.lensProfile] > 0.5

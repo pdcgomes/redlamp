@@ -236,6 +236,88 @@ struct LensCorrectionReaderTests {
             == nil)
     }
 
+    @Test func `reads a Nikon Z body's blocks about the centre the stabiliser had moved`() throws {
+        let data = Self.nef(blocks: Self.z8)
+        let url = URL(fileURLWithPath: "/tmp/t.NEF")
+        let frame = LensCorrectionReader.Frame(width: 5408, height: 3608)
+        let lens = try #require(LensCorrectionReader.read(data, url: url, orientation: 0, frame: frame))
+        #expect(lens.source == .nikon && lens.isValid && lens.correctsColorFringes)
+        let centre = SIMD2(0.5 + 595.0 / 256 / 5408, 0.5 + 136.0 / 256 / 3608)
+        #expect(simd_distance(lens.center, centre) < 1e-12, "\(lens.center)")
+        // A corrected radius was recorded where the blocks' polynomials say, in half-diagonals of the frame.
+        let half = simd_length(SIMD2(5408.0, 3608.0)) / 2
+        let unit = half / simd_length(simd_max(centre, 1 - centre) * SIMD2(5408, 3608))
+        for radius in [0.0, 0.3, 0.6, 1.0] {
+            let x = radius / unit / (1 - 12147.0 / 1_048_576)
+            let green = (1 + (-38849 * x * x - 2087 * pow(x, 3) + 1466 * pow(x, 4)) / 1_048_576)
+                / (1 - 12147.0 / 1_048_576)
+            let red = green * (1 + (-678 + 351 * x * x - 204 * pow(x, 3)) / 1_048_576)
+            let blue = green * (1 + (1684 - 434 * x * x + 230 * pow(x, 3)) / 1_048_576)
+            let found = lens.interpolate(lens.distortion, at: radius)
+            #expect(simd_distance(found, SIMD3(red, green, blue)) < 2e-5, "\(radius): \(found)")
+        }
+        // The full gain at the corner, not the part of it the camera's JPEG takes.
+        #expect(abs(lens.interpolate(lens.vignetting, at: unit) - 1.3531) < 1e-3)
+        let turned = try #require(LensCorrectionReader.read(data, url: url, orientation: 6, frame: frame))
+        #expect(simd_distance(turned.center, SIMD2(1 - centre.y, centre.x)) < 1e-12)
+        #expect(LensCorrectionReader.read(data, url: url, orientation: 0) == nil)
+    }
+
+    @Test func `a NEF whose camera left the lens alone, or whose blocks are cut short, has no correction`() throws {
+        let url = URL(fileURLWithPath: "/tmp/t.nef")
+        let frame = LensCorrectionReader.Frame(width: 5408, height: 3608)
+        func read(_ blocks: [(UInt16, Data)]) -> LensCorrection? {
+            LensCorrectionReader.read(Self.nef(blocks: blocks), url: url, orientation: 0, frame: frame)
+        }
+        for (state, corrects) in [(UInt8(0), false), (1, true), (2, false), (3, true)] {
+            var blocks = Self.z8
+            blocks[0].1[blocks[0].1.startIndex + 4] = state
+            #expect((read(blocks) != nil) == corrects, "\(state)")
+        }
+        // A lens that talks to the camera but gives it nothing to correct.
+        let nothing = Self.z8.map { ($0.0, Self.block(state: 3, size: $0.1.count, [:])) }
+        #expect(read(Array(nothing[0 ..< 3])) == nil)
+        #expect(read(Array(Self.z8[1...])) == nil, "no distortion block")
+        let alone = try #require(read([Self.z8[0]]))
+        #expect(!alone.correctsColorFringes && alone.vignetting.isEmpty && alone.center == SIMD2(0.5, 0.5))
+        let whole = Self.nef(blocks: Self.z8)
+        for length in stride(from: 0, to: whole.count, by: 7) {
+            _ = LensCorrectionReader.read(whole.prefix(length), url: url, orientation: 0, frame: frame)
+        }
+    }
+
+    /// A Nikon Z 8's blocks 5 to 8 with a NIKKOR Z 28-400mm f/4-8 VR at 28 mm.
+    private static let z8: [(UInt16, Data)] = [
+        (5, block(state: 3, size: 84, [0x14: 1466, 0x1C: -2087, 0x24: -38849, 0x40: -12147])),
+        (6, block(state: 1, size: 116, [0x14: 0, 0x24: 367_842, 0x34: -291_500, 0x44: 293_980])),
+        (7, block(state: 2, size: 104, [
+            0x14: -204, 0x1C: 351, 0x2C: -678, 0x38: 230, 0x40: -434, 0x50: 1684,
+        ])),
+        (8, block(state: 0, size: 24, [0x04: 595, 0x0C: 136], over: 256)),
+    ]
+
+    /// A block of `size` bytes with `state` as its fifth and rationals over `denominator` at the offsets given.
+    private static func block(
+        state: UInt8, size: Int, _ values: [Int: Int32], over denominator: Int32 = 1_048_576,
+    ) -> Data {
+        var data = Data("0100".utf8) + Data([state]) + Data(count: size - 5)
+        for offset in stride(from: 0x14, through: size - 8, by: 8) where values.isEmpty {
+            data.replaceSubrange(offset ..< offset + 8, with: le([0, denominator]))
+        }
+        for (offset, value) in values {
+            data.replaceSubrange(offset ..< offset + 8, with: le([value, denominator]))
+        }
+        return data
+    }
+
+    /// A NEF whose SubIFD holds NEFInfo with `blocks`.
+    private static func nef(blocks: [(UInt16, Data)]) -> Data {
+        let info = Data("Nikon\0".utf8) + Data([1, 0, 0, 0]) + Data("II*\0".utf8) + le([UInt32(8)])
+            + ifd(blocks.map { (tag: $0.0, type: 7, count: $0.1.count, value: $0.1) }, at: 8)
+        return Data("II*\0".utf8) + le([UInt32(8)]) + ifd([(0x014A, 4, 1, le([UInt32(26)]))], at: 8)
+            + ifd([(0xC7D5, 7, info.count, info)], at: 26)
+    }
+
     /// A little-endian IFD placed at `offset` in its file, with the values that don't fit in an
     /// entry after it.
     private static func ifd(_ entries: [(tag: UInt16, type: UInt16, count: Int, value: Data)], at offset: Int) -> Data {

@@ -845,7 +845,7 @@ public final class RedlampEngine: EditingEngine, @unchecked Sendable {
     }
 
     public func lensCorrection(for recipe: EditRecipe, of photo: ImageInfo) -> LensCorrection? {
-        keptSession(of: photo)?.lensCorrection(for: recipe) ?? photo.lensCorrection
+        keptSession(of: photo)?.lensCorrection(for: recipe) ?? photo.lensCorrection(at: recipe.processVersion)
     }
 
     public func lensProfileOptions(for photo: ImageInfo) async -> [LensProfileOption] {

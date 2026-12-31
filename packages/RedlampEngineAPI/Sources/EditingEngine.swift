@@ -222,7 +222,7 @@ public protocol EditingEngine: AnyObject, Sendable {
 
     /// The lens correction `recipe` renders `photo` with, before Enable Profile Corrections and its
     /// amounts (`GeometryMap.profile`): the lens profile the edit names where it's on this Mac and
-    /// fits (LNS-15), else the photo's own (`ImageInfo.lensCorrection`). Overlays use it, so they
+    /// fits (LNS-15), else the photo's own (`ImageInfo.lensCorrection(at:)`). Overlays use it, so they
     /// agree with the render. Answers from what's kept for the photo when it's the open one.
     func lensCorrection(for recipe: EditRecipe, of photo: ImageInfo) -> LensCorrection?
 
@@ -236,8 +236,8 @@ public extension EditingEngine {
     func expect(_: RawRevision, for _: URL) {}
 
     /// Engines without the user's lens profiles have only what the photo carries.
-    func lensCorrection(for _: EditRecipe, of photo: ImageInfo) -> LensCorrection? {
-        photo.lensCorrection
+    func lensCorrection(for recipe: EditRecipe, of photo: ImageInfo) -> LensCorrection? {
+        photo.lensCorrection(at: recipe.processVersion)
     }
 
     func lensProfileOptions(for _: ImageInfo) async -> [LensProfileOption] {

@@ -220,6 +220,17 @@ struct LensProfileRenderTests {
         #expect(try render(session, recipe) != render(session, EditRecipe()))
         recipe.lensProfileChoice?.fileName = "Gone.lcp"
         #expect(session.lensCorrection(for: recipe) == Self.lens, "a profile not on this Mac leaves the photo's own")
+
+        // An edit from before Nikon's own correction was read still takes the profile it names.
+        decoded.lensCorrection?.source = .nikon
+        let nikon = try SessionBuilder(
+            device: device, queue: queue, kernels: kernels, lensProfiles: LCPProfileLibrary(directory: folder),
+        ).build(decoded)
+        var older = EditRecipe()
+        older.lensProfileChoice = LensProfileChoice(setup: .auto, name: "Mine (Helios 44-2)", fileName: "Helios.lcp")
+        #expect(nikon.lensCorrection(for: older)?.source == .nikon)
+        older.processVersion = 21
+        #expect(nikon.lensCorrection(for: older)?.profileFileName == "Helios.lcp")
     }
 
     /// The camera samples whose corrections process 16 reads (LNS-02).

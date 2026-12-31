@@ -281,10 +281,11 @@ final class ImageSession: @unchecked Sendable {
     /// names where that's on this Mac and fits the photo (LNS-15), else the photo's own. Under
     /// Default and Auto a correction the file carries comes first, as it does without a name.
     func lensCorrection(for recipe: EditRecipe) -> LensCorrection? {
+        let own = info.lensCorrection(at: recipe.processVersion)
         guard let choice = recipe.lensProfileChoice, choice.namesProfile, let lensProfiles,
-              choice.setup == .custom || info.lensCorrection.map({ $0.source == .profile }) != false,
+              choice.setup == .custom || own?.comesBeforeProfiles(at: recipe.processVersion) != true,
               let named = lensProfiles.correction(for: choice)
-        else { return info.lensCorrection }
+        else { return own }
         return named
     }
 

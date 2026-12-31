@@ -128,8 +128,10 @@ public struct EditRecipe: Sendable, Hashable {
     /// room up to the output's primaries but not its white (`maxChroma` in Develop.metal), so a bright
     /// colour already past white at its saturation takes them as it does a stop darker (#517), where
     /// they left it as it was and the final gamut map rendered it pale.
+    /// 22: a Nikon Z raw takes the lens correction its file carries (`LensCorrection.nikon`, LNS-20)
+    /// before any lens profile; an earlier edit keeps the profile it had, or none.
     /// A new version records its references for the process-stability gate (`ProcessStabilityTests`).
-    public static let currentProcessVersion = 21
+    public static let currentProcessVersion = 22
     public static let linearPointCurve = [CurvePoint(x: 0, y: 0), CurvePoint(x: 1, y: 1)]
 
     /// Sidecars written before process versions existed are version 1.

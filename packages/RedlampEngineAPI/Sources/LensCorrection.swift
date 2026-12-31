@@ -18,6 +18,8 @@ public struct LensCorrection: Codable, Sendable, Hashable {
         case panasonic
         /// Olympus's and OM System's correction tags in the ORF.
         case omSystem
+        /// Nikon's correction blocks in a Z body's NEF.
+        case nikon
         /// Measured from the photo's own edges (Remove Chromatic Aberration).
         case measured
         /// A lens profile the user supplied (an Adobe LCP file, LNS-04), for a raw that carries none.
@@ -30,6 +32,7 @@ public struct LensCorrection: Codable, Sendable, Hashable {
             case .fujifilm: "Fujifilm"
             case .panasonic: "Panasonic"
             case .omSystem: "OM System"
+            case .nikon: "Nikon"
             case .measured: "Measured"
             case .profile: "lens profile"
             }
@@ -40,6 +43,7 @@ public struct LensCorrection: Codable, Sendable, Hashable {
             switch self {
             case .fujifilm: 6
             case .panasonic, .omSystem: 16
+            case .nikon: 22
             case .dng, .sony, .measured, .profile: 5
             }
         }
@@ -71,6 +75,17 @@ public struct LensCorrection: Codable, Sendable, Hashable {
     /// The first process version that applies the correction.
     public var process: Int {
         max(source.process, profileProcess ?? 0)
+    }
+
+    /// Whether an edit at `process` takes this correction before any lens profile, as it takes one the
+    /// file carries. Nikon's was read only once lens profiles already corrected Nikon raws, so an edit
+    /// from before it keeps its profile.
+    public func comesBeforeProfiles(at process: Int) -> Bool {
+        switch source {
+        case .profile: false
+        case .nikon: process >= self.process
+        default: true
+        }
     }
 
     public init(
@@ -325,6 +340,39 @@ public extension LensCorrection {
         }
         return LensCorrection(
             source: .omSystem, center: center, radii: polynomialRadii, distortion: scales, vignetting: [],
+        )
+    }
+
+    /// Nikon's correction blocks (NEFInfo, 0xC7D5): a corrected radius r was recorded at
+    /// x(1 + d₂x² + d₃x³ + d₄x⁴), x = r / (1 + s), in units of the raw image's half-diagonal, which `unit`
+    /// gives in units of its farthest corner from `center`. Red and blue were recorded at 1 + c₀ + c₂x² +
+    /// c₃x³ times green's radius, and 1 + v₂x² + v₄x⁴ + v₆x⁶ + v₈x⁸ is the gain that undoes the vignetting
+    /// whole; the camera's own JPEG takes a part of it. Each list runs from the lowest power up.
+    static func nikon(
+        distortion d: [Double], scale s: Double, red: [Double], blue: [Double], vignetting v: [Double],
+        center: SIMD2<Double>, unit: Double,
+    ) -> LensCorrection? {
+        guard d.count == 3, red.count == 3, blue.count == 3, [0, 4].contains(v.count),
+              (d + red + blue + v + [s]).allSatisfy({ abs($0) < 4 }), abs(s) < 0.2, unit > 0.5, unit < 2
+        else { return nil }
+        func fringe(_ c: [Double], _ x: Double) -> Double {
+            1 + c[0] + c[1] * x * x + c[2] * x * x * x
+        }
+        let scales = polynomialRadii.map { radius -> SIMD3<Double> in
+            let x = radius / unit / (1 + s), x2 = x * x
+            let green = (1 + d[0] * x2 + d[1] * x2 * x + d[2] * x2 * x2) / (1 + s)
+            return SIMD3(green * fringe(red, x), green, green * fringe(blue, x))
+        }
+        let recorded = zip(polynomialRadii, scales).map { $0 * $1.y }
+        guard zip(recorded, recorded.dropFirst()).allSatisfy({ $0 < $1 }) else { return nil }
+        let gains = v.contains { $0 != 0 } ? polynomialRadii.map { radius -> Double in
+            let x2 = radius * radius / (unit * unit)
+            return 1 + x2 * (v[0] + x2 * (v[1] + x2 * (v[2] + x2 * v[3])))
+        } : []
+        guard gains.allSatisfy({ $0 > 0.5 }), !gains.isEmpty || scales.contains(where: { $0 != SIMD3(repeating: 1) })
+        else { return nil }
+        return LensCorrection(
+            source: .nikon, center: center, radii: polynomialRadii, distortion: scales, vignetting: gains,
         )
     }
 }

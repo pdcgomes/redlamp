@@ -6,11 +6,13 @@ import RedlampEngineAPI
 public extension EditorModel {
     /// The lens correction the edit renders with, before Enable Profile Corrections and its amounts:
     /// the profile it names where that's on this Mac, else the photo's own. Of the edit it observes
-    /// only the choice, the one part the engine reads, so a slider's change leaves the panel alone.
+    /// only the choice and the process, the parts the engine reads, so a slider's change leaves the
+    /// panel alone.
     internal var lensCorrection: LensCorrection? {
         info.flatMap { photo in
             var edit = unobservedRecipe
             edit.lensProfileChoice = lensProfileChoice
+            edit.processVersion = processVersion
             return engine.lensCorrection(for: edit, of: photo)
         }
     }

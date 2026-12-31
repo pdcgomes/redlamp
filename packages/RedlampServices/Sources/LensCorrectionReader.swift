@@ -4,8 +4,9 @@ import simd
 
 /// The lens correction a raw file carries (LNS-02): a DNG's OpcodeList3 warp and vignetting
 /// opcodes (DNG specification 1.7, "Opcode List Processing"), the correction tables Sony
-/// writes into every ARW and Fujifilm into every RAF, or the distortion polynomials Panasonic
-/// writes into the RW2 and Olympus and OM System into the ORF. Positions come out EXIF-oriented.
+/// writes into every ARW and Fujifilm into every RAF, the distortion polynomials Panasonic
+/// writes into the RW2 and Olympus and OM System into the ORF, or the blocks Nikon's Z bodies
+/// write into the NEF (LNS-20). Positions come out EXIF-oriented.
 public enum LensCorrectionReader {
     /// LibRaw's image within the raw data a file's tags describe: its size, and the photosites
     /// it leaves out to the left and above. Panasonic's and Olympus's corrections are about the
@@ -30,10 +31,28 @@ public enum LensCorrectionReader {
         )
     }
 
+    /// The user's lens profile that edits older than the file's own correction keep
+    /// (`LensCorrection.comesBeforeProfiles(at:)`); nil where there's none, or no such edits.
+    public static func earlierCorrection(
+        for image: DecodedImage, profiles: LCPProfileLibrary? = .user,
+    ) -> LensCorrection? {
+        guard image.isRaw, let own = image.lensCorrection, !own.comesBeforeProfiles(at: 1) else { return nil }
+        return profiles?.correction(
+            for: image.info, sensorSize: PixelSize(width: image.width, height: image.height),
+            orientation: image.orientation,
+        )
+    }
+
     static func read(_ data: Data, url: URL, orientation: Int, frame: Frame? = nil) -> LensCorrection? {
         let kind = url.pathExtension.lowercased()
         if kind == "raf" {
             return data.withUnsafeBytes(fujifilm)
+        }
+        if ["nef", "nrw"].contains(kind) {
+            guard let frame else { return nil }
+            return data.withUnsafeBytes { bytes in
+                TIFFReader(bytes: bytes).flatMap { nikon($0, frame: frame, orientation: orientation) }
+            }
         }
         if ["rw2", "rwl", "orf", "ori"].contains(kind) {
             guard let frame else { return nil }
@@ -256,6 +275,51 @@ public enum LensCorrectionReader {
         }
         let reach = simd_length(simd_max(centre, size - centre))
         return (oriented(centre / size, orientation), radius / reach)
+    }
+
+    // MARK: - Nikon
+
+    /// A Z body's NEF holds NEFInfo (0xC7D5) in a SubIFD: "Nikon\0", four bytes, then a TIFF of its own
+    /// whose entries are blocks of signed rationals, each polynomial from its highest power down.
+    /// Block 5 is the distortion, whose fifth byte is 1 or 3 where the camera corrects its JPEG, 6 the
+    /// vignetting, 7 red's and blue's scales against green, and 8 how far the stabiliser had moved the
+    /// optical centre from the middle of the raw image, in photosites.
+    private static func nikon(_ reader: TIFFReader, frame: Frame, orientation: Int) -> LensCorrection? {
+        guard let entry = reader.imageFileDirectories().joined().first(where: { $0.tag == 0xC7D5 }),
+              entry.count > 18
+        else { return nil }
+        let start = Int(reader.u32(entry.valueOffset))
+        guard start + entry.count <= reader.bytes.count,
+              reader.bytes[start ..< start + entry.count].starts(with: Array("Nikon\0".utf8)),
+              let info = TIFFReader(bytes: .init(rebasing: reader.bytes[start + 10 ..< start + entry.count])),
+              let blocks = info.entries(at: Int(info.u32(4)))
+        else { return nil }
+        /// The rationals of block `tag` at `offsets`; nil where it has no such block or one isn't a number.
+        func values(_ tag: UInt16, _ offsets: [Int]) -> [Double]? {
+            guard let block = blocks.first(where: { $0.tag == tag }), let last = offsets.max(),
+                  block.count >= last + 8
+            else { return nil }
+            let start = Int(info.u32(block.valueOffset))
+            guard start + block.count <= info.bytes.count else { return nil }
+            let values = offsets.map { offset -> Double in
+                let numerator = Int32(bitPattern: info.u32(start + offset))
+                return Double(numerator) / Double(Int32(bitPattern: info.u32(start + offset + 4)))
+            }
+            return values.allSatisfy(\.isFinite) ? values : nil
+        }
+        guard let distortion = values(5, [0x24, 0x1C, 0x14, 0x40]), let block = blocks.first(where: { $0.tag == 5 }),
+              [1, 3].contains(info.bytes[Int(info.u32(block.valueOffset)) + 4])
+        else { return nil }
+        let size = SIMD2(Double(frame.width), Double(frame.height))
+        let shift = values(8, [0x04, 0x0C]).map { SIMD2($0[0], $0[1]) / size } ?? .zero
+        guard size.min() > 0, max(abs(shift.x), abs(shift.y)) < 0.2 else { return nil }
+        let centre = 0.5 + shift
+        return LensCorrection.nikon(
+            distortion: Array(distortion[0 ..< 3]), scale: distortion[3],
+            red: values(7, [0x2C, 0x1C, 0x14]) ?? [0, 0, 0], blue: values(7, [0x50, 0x40, 0x38]) ?? [0, 0, 0],
+            vignetting: values(6, [0x44, 0x34, 0x24, 0x14]) ?? [], center: oriented(centre, orientation),
+            unit: simd_length(size) / 2 / simd_length(simd_max(centre, 1 - centre) * size),
+        )
     }
 }
 

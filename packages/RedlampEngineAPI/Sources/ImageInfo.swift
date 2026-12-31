@@ -75,6 +75,18 @@ public struct ImageInfo: Codable, Sendable, Hashable {
     /// The lens correction the file carries (DNG opcodes or the maker's tags), else the user's lens
     /// profile for the photo's lens, applied by Enable Profile Corrections from its process version.
     public var lensCorrection: LensCorrection?
+    /// The user's lens profile that edits from before `lensCorrection` was read keep, where the file
+    /// carries a correction read only since (`LensCorrection.comesBeforeProfiles(at:)`).
+    public var earlierLensCorrection: LensCorrection?
+
+    /// The photo's lens correction for an edit at `process`, before any profile the edit names.
+    public func lensCorrection(at process: Int) -> LensCorrection? {
+        guard let earlierLensCorrection, lensCorrection?.comesBeforeProfiles(at: process) == false else {
+            return lensCorrection
+        }
+        return earlierLensCorrection
+    }
+
     /// A raw's BaselineExposure (0 when it states none), which an estimated exposure anchor
     /// carries when it renders (`ExposureAnchor.stops(baseline:)`); nil for bitmaps.
     public var baselineExposure: Double?

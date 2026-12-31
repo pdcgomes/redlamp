@@ -305,6 +305,30 @@ struct GeometryTests {
         }
     }
 
+    @Test func `Nikon's correction applies from process 22, and an earlier edit keeps its lens profile`() {
+        var file = Self.pincushion
+        file.source = .nikon
+        var profile = Self.pincushion
+        profile.source = .profile
+        profile.distortion = profile.distortion.map { $0 * 1.001 }
+        var info = ImageInfo(
+            url: URL(fileURLWithPath: "/a.nef"), pixelSize: size, isRaw: true, sensorDescription: "synthetic",
+        )
+        info.lensCorrection = file
+        for process in [21, 22] {
+            var recipe = EditRecipe()
+            recipe.processVersion = process
+            let map = GeometryMap(recipe: recipe, imageSize: size, lens: info.lensCorrection(at: process))
+            #expect(map.isIdentity == (process == 21), "without a profile, process \(process)")
+        }
+        info.earlierLensCorrection = profile
+        #expect(info.lensCorrection(at: 5) == profile && info.lensCorrection(at: 21) == profile)
+        #expect(info.lensCorrection(at: 22) == file)
+        // Other makers' corrections come first at every process, as they always have.
+        info.lensCorrection?.source = .panasonic
+        #expect(info.lensCorrection(at: 5)?.source == .panasonic)
+    }
+
     @Test func `a profiled map round-trips, and fills the frame`() throws {
         var recipe = EditRecipe()
         recipe[.cropAngle] = 4

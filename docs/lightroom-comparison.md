@@ -85,7 +85,7 @@ A high-level list of the features photographers know from Lightroom, and where R
 
 | Feature | Lightroom | Redlamp | vs Lightroom | Phase | Tracker | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Lens corrections the raw file carries | Yes | Done | | | LNS-01, LNS-02 | DNG opcodes, Sony's and Fujifilm's built-in corrections, and from process 16 Panasonic's and OM System's distortion, framed as in the camera's own JPEG |
+| Lens corrections the raw file carries | Yes | Done | | | LNS-01, LNS-02, LNS-20 | DNG opcodes, Sony's and Fujifilm's built-in corrections, from process 16 Panasonic's and OM System's distortion, framed as in the camera's own JPEG, and from process 22 Nikon Z's distortion, vignetting and colour fringes |
 | Chromatic aberration and vignetting from Panasonic and OM System raws | Yes | Planned | | P3 | LNS-18 | Their distortion corrections apply from process 16; the fringing and vignetting data the files carry don't match the cameras' JPEGs yet, and Remove Chromatic Aberration still works on them |
 | Adobe LCP lens profiles | Yes | Done | | | LNS-04, LNS-11, LNS-14, LNS-15, LNS-16 | Profiles you put in Redlamp's Lens Profiles folder and, from process 17, those Lightroom Classic and Camera Raw install, read where they are, and profiles made on another body whose sensor covers the photo's; Lightroom's Setup, Make, Model and Profile menus choose one by hand; Redlamp doesn't ship Adobe's |
 | Fisheye lens profiles | Yes | Done | | | LNS-17 | From process 17, a fisheye profile turns the photo rectilinear by the Adobe Camera Model's fisheye equations; the fisheye warp in a DNG Converter's DNG isn't read yet |

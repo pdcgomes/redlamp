@@ -50,6 +50,23 @@ struct LCPProfileLibraryTests {
         #expect(lens.source == .profile && lens.correctsColorFringes && !lens.vignetting.isEmpty)
     }
 
+    @Test func `a profile is kept for the edits from before Nikon's own correction was read`() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try write([SyntheticLCP.Spec()])
+        let library = LCPProfileLibrary(directory: directory)
+        func own(_ source: LensCorrection.Source) -> DecodedImage {
+            Self.decoded(Self.info, lens: LensCorrection(
+                source: source, center: SIMD2(0.5, 0.5), radii: [0, 1],
+                distortion: [SIMD3(repeating: 1), SIMD3(repeating: 0.98)], vignetting: [],
+            ))
+        }
+        #expect(LensCorrectionReader.correction(for: own(.nikon), profiles: library)?.source == .nikon)
+        #expect(LensCorrectionReader.earlierCorrection(for: own(.nikon), profiles: library)?.source == .profile)
+        #expect(LensCorrectionReader.earlierCorrection(for: own(.panasonic), profiles: library) == nil)
+        #expect(LensCorrectionReader
+            .earlierCorrection(for: Self.decoded(Self.info, lens: nil), profiles: library) == nil)
+    }
+
     @Test func `falls back to the lens's display name`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var spec = SyntheticLCP.Spec()
@@ -491,7 +508,9 @@ struct LCPProfileLibraryTests {
     @Test(.enabled(if: fixture("DSC_0750") != nil && fixture("_DSC0009") != nil))
     func `a user's profile corrects a raw that carries none, and Sony's own correction wins`() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let nikon = try ImageDecoder.decode(#require(Self.fixture("DSC_0750")))
+        // The Z 6's NEF carries a correction of its own: without it, it stands for a raw that has none.
+        var nikon = try ImageDecoder.decode(#require(Self.fixture("DSC_0750")))
+        nikon.lensCorrection = nil
         let sony = try ImageDecoder.decode(#require(Self.fixture("_DSC0009")))
         var forNikon = SyntheticLCP.Spec()
         forNikon.lens = try #require(nikon.info.lens, "LibRaw names the Nikon's lens")
@@ -505,7 +524,6 @@ struct LCPProfileLibraryTests {
         try write([forNikon], to: "nikon.lcp")
         try write([forSony], to: "sony.lcp")
         let library = LCPProfileLibrary(directory: directory)
-        #expect(nikon.lensCorrection == nil)
         let corrected = try #require(LensCorrectionReader.correction(for: nikon, profiles: library))
         #expect(corrected.source == .profile && corrected.correctsColorFringes && !corrected.vignetting.isEmpty)
         #expect(LensCorrectionReader.correction(for: sony, profiles: library) == sony.lensCorrection)
