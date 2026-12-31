@@ -23,13 +23,19 @@ public struct SettingsChooser: Identifiable {
 /// made when copying, remembered for next time, and a paste takes only what was ticked
 /// (`docs/plans/2026-10-02-copy-paste-sync-design.md`).
 public extension EditorModel {
-    /// ⇧⌘C: the checklist, for the open photo's settings, or in Library for those of the edit of it active there.
+    /// Whether Copy Settings and Paste have a photo to act on: the photo open, or in the Library the one active there,
+    /// which isn't open once another is chosen in the grid (#567) and whose sidecar holds its edit.
+    internal var canCopySettings: Bool {
+        info != nil || activeEditBeside != nil
+    }
+
+    /// ⇧⌘C: the checklist, for the open photo's settings, or in Library for those of the edit active there.
     func chooseSettingsToCopy() {
-        guard info != nil else { return }
         if let active = activeEditBeside {
             Task { await chooseSettingsToCopy(from: active) }
             return
         }
+        guard info != nil else { return }
         settingsChooser = SettingsChooser(purpose: .copy, source: recipe, selection: copySelection.remembered)
     }
 
@@ -53,19 +59,19 @@ public extension EditorModel {
     }
 
     /// ⌥⇧⌘C: copies the open photo's settings with the last choice, without the checklist, or in Library those of the
-    /// edit of it active there.
+    /// edit active there.
     func copySettings() {
-        guard info != nil else { return }
         if let active = activeEditBeside {
             Task { await copySettings(from: active) }
             return
         }
+        guard info != nil else { return }
         clipboard = CopiedSettings(source: recipe, selection: copySelection, sourceURL: selection)
         hasClipboard = true
     }
 
-    /// ⇧⌘V: what was copied, onto the open photo, and onto the rest of the selection; in Library with another of the
-    /// open photo's edits active, onto each photo selected in the background.
+    /// ⇧⌘V: what was copied, onto the open photo, and onto the rest of the selection; in Library with a photo
+    /// active that isn't open, or another of the open photo's edits, onto each photo selected in the background.
     func pasteSettings() {
         guard let clipboard else { return }
         if activeEditBeside != nil {
@@ -106,12 +112,10 @@ public extension EditorModel {
 
     // MARK: - A photo in the filmstrip
 
-    /// In Library, the photo active there when it's another edit of the photo open than the edit open in the editor
-    /// (LIB-48): Copy and Paste take it.
+    /// In Library, the photo active there when it isn't the edit open in the editor: a photo chosen in the grid, which
+    /// doesn't open (#567), or another edit of the photo open (LIB-48). Copy and Paste take it.
     private var activeEditBeside: PhotoAddress? {
-        guard module == .library, let id = photoSelection.active, let active = library.address(ofPhoto: id),
-              active.url == info?.url, opening == nil, active != openPhoto
-        else { return nil }
+        guard module == .library, opening == nil, let active = activeAddress, active != openPhoto else { return nil }
         return active
     }
 

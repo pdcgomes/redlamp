@@ -263,9 +263,10 @@ public extension EditorModel {
         // As far as ← and → go, grouped and stacked as they are.
         case .firstPhoto: return canPerform(.previousPhoto)
         case .lastPhoto: return canPerform(.nextPhoto)
-        case .pasteSettings: return hasClipboard && photo
+        case .pasteSettings: return hasClipboard && canCopySettings
         case .pastePrevious: return previousSelection != nil && photo
-        case .copySettings, .copySettingsAgain, .resetAll, .autoTone, .toggleBlackAndWhite, .newSnapshot, .newPreset,
+        case .copySettings, .copySettingsAgain: return canCopySettings
+        case .resetAll, .autoTone, .toggleBlackAndWhite, .newSnapshot, .newPreset,
              .previousSetting, .nextSetting, .increaseSetting, .decreaseSetting, .findAdjustment:
             return photo
         case .export, .exportWithPrevious: return canExport

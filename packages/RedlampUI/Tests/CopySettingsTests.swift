@@ -70,6 +70,43 @@ struct CopySettingsTests {
         model.copySelection = .default
     }
 
+    /// The Library lets go of the photo open in Develop once another is chosen in the grid, and its menu then had
+    /// neither Copy nor Paste (#567).
+    @Test func `photos chosen in the Library's grid copy and paste without opening`() async throws {
+        let fixture = ModuleFixture()
+        defer { fixture.cleanUp() }
+        try await fixture.open(count: 4)
+        let model = fixture.model
+        model.copySelection = .default
+        let store = SidecarStore()
+        var edit = EditRecipe()
+        edit[.exposure] = 1
+        try store.saveOrRemove(Sidecar(recipe: edit), for: fixture.photos[1])
+        model.showLibrary(.grid)
+        model.click(fixture.photos[1])
+        try await fixture.settle()
+        #expect(model.info == nil && !model.canPerform(.pasteSettings), "nothing copied yet")
+        func titles(on photo: URL) -> [String] {
+            FilmstripMenu.menu(for: photo, model: model)?.items.map(\.title) ?? []
+        }
+        #expect(titles(on: fixture.photos[1]).contains(ShortcutAction.copySettings.title))
+        #expect(titles(on: fixture.photos[1]).contains(ShortcutAction.copySettingsAgain.title))
+
+        model.copySettings()
+        try await fixture.eventually { model.hasClipboard }
+        #expect(model.clipboard?.source[.exposure] == 1 && model.clipboard?.sourceURL == fixture.photos[1])
+
+        model.click(fixture.photos[2])
+        model.click(fixture.photos[3], toggling: true)
+        try await fixture.settle()
+        #expect(titles(on: fixture.photos[3]).contains(ShortcutAction.pasteSettings.title))
+        model.pasteSettings()
+        await model.settingsSync.idle()
+        let pasted = fixture.photos.map { store.load(for: $0)?.recipe[.exposure] ?? 0 }
+        #expect(pasted == [0, 1, 1, 1], "onto both photos selected and no other")
+        #expect(model.info == nil, "neither opened in Develop")
+    }
+
     /// Pasting the same masks twice leaves one of each; the photo's own AI masks aren't
     /// recomputed, only the pasted ones.
     @Test func `pasted masks merge, and only pasted AI masks are recomputed`() async throws {
