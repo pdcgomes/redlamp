@@ -1,6 +1,6 @@
 # DN-17: licence requests for two sets of open raw-denoise weights
 
-**Date:** 1 November 2026. **Tracker:** DN-17, DEC-108. **For:** the owner to send; nothing has been sent and no issue has been opened.
+**Date:** 1 November 2026. **Tracker:** DN-17, DEC-108. **For:** the owner to send; nothing has been sent and no issue has been opened. Letter 3 was added on 31 December 2026.
 
 Two of the open raw denoisers measured in [DN-17](DN-17-open-raw-denoisers.md) publish their code under MIT but their trained weights as GitHub release assets with no licence of their own (read from GitHub's licence API, the repositories' LICENSE files and the release notes on 1 November 2026). Without a licence, Redlamp can measure them but can't offer them for download. The messages below ask each author whether they would state one. Both say that the training data's terms are a separate question Redlamp is checking itself (DEC-03), so the authors are asked only about what they own.
 
@@ -46,8 +46,32 @@ Where to send them: Sánchez-Beeckman and Buades through a GitHub issue or discu
 > Kind regards,
 > [Your name], Redlamp
 
+## 3. To RawNIND's authors
+
+Written on 31 December 2026, after the owner chose to ask them before AutoShade ships as AI Denoise (DEC-03, DEC-108). **Where:** by email to the corresponding author named in the paper (arXiv [2501.08924](https://arxiv.org/abs/2501.08924)), or through the contact form on the dataset's page ([doi:10.14428/DVN/DEQCIM](https://doi.org/10.14428/DVN/DEQCIM)). An email answer needs their permission before it's quoted in this repository.
+
+> **Subject:** RawNIND's licence and models trained on it
+>
+> Dear Benoit Brummer and Christophe De Vleeschouwer,
+>
+> I make Redlamp, an open-source raw photo editor for the Mac (MPL-2.0; https://redlamp.app, https://github.com/pdcgomes/redlamp). I would like to add AI noise reduction to it, and I have a question about RawNIND.
+>
+> The model I am considering is AutoShade's raw denoiser v2 (https://github.com/skymanbp/autoshade). Someone else made it, and released its weights under the MIT licence. It was fine-tuned on the Bayer scenes in RawNIND's training split. RawNIND is published under CC BY-SA 4.0, and I can't tell whether you mean its share-alike terms to reach a model trained on it.
+>
+> Would you be happy for an app to offer a model like this? If so, are there conditions you would want met, such as how RawNIND is credited, or the licence the weights carry?
+>
+> In Redlamp the model would be an optional download, separate from the app, which runs on the photographer's own Mac. The download would be free. Redlamp is free from its website, and I also plan to sell the same app on the Mac App Store as a way for people to support it. None of RawNIND's photos would be included. RawNIND and your paper would be credited in the app and its documentation.
+>
+> Some of the scenes are photographs of museum objects. If you know of any whose rights holders would object to this use, I would be grateful to hear of it.
+>
+> Thank you for making RawNIND. Real pairs of noisy and clean raws are rare, and it has been a great help in measuring noise reduction.
+>
+> Kind regards,
+> [Your name], Redlamp
+
 ## What an answer settles
 
 - **A licence that allows redistribution (MIT, Apache-2.0, CC BY 4.0):** the weights move from "no licence" to the licence stated, and the model's verdict in DN-17 §6 depends only on its training data (DEC-03) and on DEC-24's rule.
 - **No answer, or no:** the weights stay usable for internal measurement only, as now.
+- **From RawNIND's authors, a yes:** record any conditions and meet them before AutoShade ships. It says how they read their own licence; it doesn't speak for the museum objects' rights holders. **No answer, or no:** the question goes back to the owner, with the other two choices from the decisions page: follow AutoShade's own licence, or wait for a lawyer.
 - Either way, record the reply, its date and its link in DN-17 and DEC-108.
