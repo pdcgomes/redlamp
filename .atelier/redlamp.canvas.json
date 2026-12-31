@@ -1,538 +1,543 @@
 {
- "template": "studio",
- "title": "Redlamp roadmap",
- "summary": "Work resumes after a pause since 20 November. The proposal: ship 0.3.6 as a reliability release, then AI Denoise, then the Mac App Store, then iPhone and iPad.",
- "updated": "2026-12-31T15:00:31+00:00",
- "links": [
-  {
-   "label": "Repository",
-   "href": "https://github.com/pdcgomes/redlamp"
-  },
-  {
-   "label": "Open issues",
-   "href": "https://github.com/pdcgomes/redlamp/issues/"
-  },
-  {
-   "label": "Research tracker (the detailed roadmap)",
-   "path": "docs/research/research-tracker.md"
-  },
-  {
-   "label": "Lightroom comparison",
-   "path": "docs/lightroom-comparison.md"
-  },
-  {
-   "label": "App Store checklist",
-   "path": "docs/app-store/compliance.md"
-  },
-  {
-   "label": "AI Denoise design",
-   "path": "docs/plans/2026-11-01-ai-denoise-design.md"
-  },
-  {
-   "label": "iPhone findings",
-   "path": "docs/research/mobile-findings.md"
-  }
- ],
- "now": {
-  "doing": "Getting back up to speed and triaging the reports filed since 0.3.5",
-  "detail": "The bug reports since 0.3.5 have been read against the code. Causes come from reading code and naming crash frames; nothing has been reproduced on a Mac yet.",
-  "waiting": "Your triage of the reports, and #563 merged so main builds again.",
-  "next": "The first fixes for 0.3.6, once you say which."
- },
- "needsYou": [
-  {
-   "id": "merge-563",
-   "title": "Merge #563 so main builds on CI again",
-   "detail": "Every CI run on main I checked since 20 November fails. This is a contributor's one-line fix. Its tests passed; the job then hit its 90-minute limit during the Release build, which the contributor ran on their own Mac.",
-   "unblocks": "Every other fix, and #557",
-   "blocking": true
-  },
-  {
-   "id": "triage",
-   "title": "Say which reports to fix for 0.3.6",
-   "detail": "Proposed: #568 with #578, #573, #537, #567, #577 and #572. #565 needs a memory measurement first.",
-   "unblocks": "The 0.3.6 fixes",
-   "blocking": true
-  },
-  {
-   "id": "build-route",
-   "title": "Choose where builds and tests run",
-   "detail": "Cloud sessions can't build Swift or Metal. Either connect a Mac to the session, or let fixes go through branches that GitHub CI builds.",
-   "unblocks": "Checking any fix before it lands",
-   "blocking": true
-  },
-  {
-   "id": "say-hello",
-   "title": "Tell people the project is active",
-   "detail": "On #569, users asked on 6 December whether Redlamp had been abandoned. A short reply there would help.",
-   "blocking": false
-  },
-  {
-   "id": "dec-108",
-   "title": "Decide AI Denoise's first model (DEC-108)",
-   "detail": "Train Redlamp's own network, or offer an open one first if its licence is cleared. Eleven of the design's twelve steps don't depend on this.",
-   "unblocks": "The date of 0.4.0",
-   "blocking": false
-  },
-  {
-   "id": "dec-80",
-   "title": "Choose the iPhone concepts to prototype (DEC-80)",
-   "detail": "The study and wireframes are done.",
-   "unblocks": "The iPhone prototypes",
-   "blocking": false
-  }
- ],
- "phases": [
-  {
-   "id": "p1",
-   "name": "Trust",
-   "note": "Fix what people hit in 0.3.5"
-  },
-  {
-   "id": "p2",
-   "name": "Parity",
-   "note": "What still separates Redlamp from Lightroom"
-  },
-  {
-   "id": "p3",
-   "name": "Sell",
-   "note": "Ways to support it by buying it"
-  }
- ],
- "milestones": [
-  {
-   "id": "M1",
-   "name": "0.3.6: reliability",
-   "phase": "p1",
-   "status": "active",
-   "gate": "main green, the chosen reports fixed, and your approval in the release room",
-   "groups": [
+  "template": "studio",
+  "title": "Redlamp roadmap",
+  "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
+  "updated": "2026-12-31T15:08:58+00:00",
+  "links": [
     {
-     "name": "Unblock",
-     "items": [
-      {
-       "title": "#563: main builds with Xcode 26",
-       "state": "you",
-       "note": "merge it"
-      },
-      {
-       "title": "#557: Masking tool in three panels",
-       "state": "todo",
-       "note": "contributor's; needs #563 first, then your review"
-      }
-     ]
+      "label": "Repository",
+      "href": "https://github.com/pdcgomes/redlamp"
     },
     {
-     "name": "Crashes and hangs",
-     "items": [
-      {
-       "title": "#573: crash on a very large photo",
-       "state": "you",
-       "note": "crash line confirmed; size over 16,384 px inferred; small"
-      },
-      {
-       "title": "#537: crash merging a focus stack of mixed sizes",
-       "state": "you",
-       "note": "cause confirmed; small"
-      },
-      {
-       "title": "#572: hangs while a network folder indexes",
-       "state": "you",
-       "note": "cause very likely; medium"
-      },
-      {
-       "title": "#565: memory climbs to 30 GB",
-       "state": "you",
-       "note": "cause unknown; measure first"
-      },
-      {
-       "title": "#574: 35 s hang",
-       "state": "todo",
-       "note": "no stack recorded; needs UX-59"
-      }
-     ]
+      "label": "Open issues",
+      "href": "https://github.com/pdcgomes/redlamp/issues/"
     },
     {
-     "name": "Everyday bugs",
-     "items": [
-      {
-       "title": "#568 and #578: Custom crop stays locked",
-       "state": "you",
-       "note": "cause confirmed; small"
-      },
-      {
-       "title": "#566: undoing a crop takes many steps",
-       "state": "you",
-       "note": "works per drag; a design choice"
-      },
-      {
-       "title": "#577: clicks fall through canvas buttons",
-       "state": "you",
-       "note": "cause likely; small"
-      },
-      {
-       "title": "#567: Copy and Paste missing in the grid's menu",
-       "state": "you",
-       "note": "cause confirmed; small to medium"
-      },
-      {
-       "title": "#570: sort and filter do nothing",
-       "state": "you",
-       "note": "a matching defect found; small to medium"
-      },
-      {
-       "title": "#575: model download gives up at once",
-       "state": "you",
-       "note": "probably the network; retries could wait; small"
-      }
-     ]
+      "label": "Research tracker (the detailed roadmap)",
+      "path": "docs/research/research-tracker.md"
     },
     {
-     "name": "Already on main, unreleased",
-     "items": [
-      {
-       "title": "Output sharpening on export",
-       "state": "done"
-      },
-      {
-       "title": "Background colour around the photo",
-       "state": "done"
-      },
-      {
-       "title": "Export from the Library's grid",
-       "state": "done"
-      },
-      {
-       "title": "AI masks sit right on lens-corrected photos",
-       "state": "done"
-      },
-      {
-       "title": "Import window, Select All and folder fixes",
-       "state": "done"
-      }
-     ]
+      "label": "Lightroom comparison",
+      "path": "docs/lightroom-comparison.md"
+    },
+    {
+      "label": "App Store checklist",
+      "path": "docs/app-store/compliance.md"
+    },
+    {
+      "label": "AI Denoise design",
+      "path": "docs/plans/2026-11-01-ai-denoise-design.md"
+    },
+    {
+      "label": "iPhone findings",
+      "path": "docs/research/mobile-findings.md"
     }
-   ]
-  },
-  {
-   "id": "M2",
-   "name": "0.4.0: AI Denoise",
-   "phase": "p2",
-   "status": "next",
-   "gate": "Judged against Lightroom on the benchmark photos",
-   "groups": [
-    {
-     "name": "Denoise",
-     "items": [
-      {
-       "title": "The design",
-       "state": "done"
-      },
-      {
-       "title": "Benchmarks with Lightroom's results",
-       "state": "doing"
-      },
-      {
-       "title": "The stage, cache and Amount",
-       "state": "todo"
-      },
-      {
-       "title": "The model",
-       "state": "you",
-       "note": "DEC-108"
-      }
-     ]
-    },
-    {
-     "name": "Removal",
-     "items": [
-      {
-       "title": "Sharper and cleaner generative fills",
-       "state": "doing"
-      },
-      {
-       "title": "Remove Reflections",
-       "state": "doing"
-      }
-     ]
-    },
-    {
-     "name": "Masks",
-     "items": [
-      {
-       "title": "Subject and Sky measured against Lightroom",
-       "state": "doing"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "M3",
-   "name": "Closing the gaps",
-   "phase": "p2",
-   "status": "next",
-   "gate": "The comparison's gaps that people report are closed",
-   "groups": [
-    {
-     "name": "Lenses",
-     "items": [
-      {
-       "title": "Canon and Nikon embedded corrections",
-       "state": "todo",
-       "note": "#558, #576; not on the roadmap yet"
-      },
-      {
-       "title": "Lens database for everyone (LNS-03)",
-       "state": "todo",
-       "note": "waits on legal advice"
-      }
-     ]
-    },
-    {
-     "name": "Library",
-     "items": [
-      {
-       "title": "Apple Photos without copying",
-       "state": "doing"
-      },
-      {
-       "title": "Lightroom Classic import",
-       "state": "doing"
-      },
-      {
-       "title": "Share, camera settings panel, Angle stepper",
-       "state": "todo"
-      }
-     ]
-    },
-    {
-     "name": "Later in 1.0",
-     "items": [
-      {
-       "title": "HDR editing and export",
-       "state": "todo"
-      },
-      {
-       "title": "Watermarks",
-       "state": "todo"
-      },
-      {
-       "title": "Accessibility",
-       "state": "todo"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "M4",
-   "name": "Mac App Store",
-   "phase": "p3",
-   "status": "next",
-   "gate": "The compliance checklist passes and Apple approves the build",
-   "groups": [
-    {
-     "name": "Built",
-     "items": [
-      {
-       "title": "The App Store build target",
-       "state": "done"
-      },
-      {
-       "title": "Acknowledgements and trademarks",
-       "state": "done"
-      },
-      {
-       "title": "Activity log setting",
-       "state": "done"
-      }
-     ]
-    },
-    {
-     "name": "To build",
-     "items": [
-      {
-       "title": "App Sandbox",
-       "state": "doing",
-       "note": "study done"
-      },
-      {
-       "title": "Signing, upload and TestFlight",
-       "state": "todo"
-      },
-      {
-       "title": "Privacy manifest and policy",
-       "state": "todo"
-      },
-      {
-       "title": "Tip jar",
-       "state": "todo"
-      },
-      {
-       "title": "Model packs hosted by Apple",
-       "state": "doing"
-      },
-      {
-       "title": "App Store edition's own wording and settings",
-       "state": "todo"
-      }
-     ]
-    },
-    {
-     "name": "Yours",
-     "items": [
-      {
-       "title": "Price, and whether one purchase covers iPhone and iPad",
-       "state": "you",
-       "note": "DEC-88; study not written"
-      },
-      {
-       "title": "Legal questions",
-       "state": "you",
-       "note": "DEC-93, 94, 99, 100"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "M5",
-   "name": "iPhone and iPad",
-   "phase": "p3",
-   "status": "later",
-   "gate": "On the App Store, paid",
-   "groups": [
-    {
-     "name": "Design",
-     "items": [
-      {
-       "title": "Study and wireframes",
-       "state": "done"
-      },
-      {
-       "title": "Choice of concepts",
-       "state": "you",
-       "note": "DEC-80"
-      },
-      {
-       "title": "Prototypes on a phone",
-       "state": "todo"
-      }
-     ]
-    },
-    {
-     "name": "Build",
-     "items": [
-      {
-       "title": "Editor logic shared with the Mac",
-       "state": "todo"
-      },
-      {
-       "title": "Engine within a phone's memory",
-       "state": "todo"
-      },
-      {
-       "title": "The iPhone editor",
-       "state": "todo"
-      },
-      {
-       "title": "App Store release",
-       "state": "todo"
-      }
-     ]
-    }
-   ]
-  }
- ],
- "later": "After 1.0: tethered shooting, panorama and HDR merge, AI culling and search, sync, lens blur.",
- "flow": {
-  "title": "How a report becomes a fix",
-  "note": "Nothing is fixed or answered before your triage",
-  "nodes": [
-   {
-    "id": "read",
-    "label": "Read"
-   },
-   {
-    "id": "triage",
-    "label": "Your triage"
-   },
-   {
-    "id": "repro",
-    "label": "Failing test"
-   },
-   {
-    "id": "fix",
-    "label": "Fix"
-   },
-   {
-    "id": "gate",
-    "label": "Push gate"
-   },
-   {
-    "id": "reply",
-    "label": "Reply and close"
-   },
-   {
-    "id": "release",
-    "label": "Release"
-   }
   ],
-  "edges": [
-   {
-    "from": "read",
-    "to": "triage"
-   },
-   {
-    "from": "triage",
-    "to": "repro"
-   },
-   {
-    "from": "repro",
-    "to": "fix"
-   },
-   {
-    "from": "fix",
-    "to": "gate"
-   },
-   {
-    "from": "gate",
-    "to": "reply"
-   },
-   {
-    "from": "reply",
-    "to": "release"
-   },
-   {
-    "from": "gate",
-    "to": "fix",
-    "label": "fails"
-   }
-  ],
-  "current": "triage"
- },
- "roles": [],
- "agents": [],
- "decisions": [
-  {
-   "at": "2026-10-15",
-   "decision": "Sell the same app on the Mac App Store as a one-time purchase with a tip jar; the direct download stays free (DEC-87)",
-   "why": "People can support the project, and nothing is held back from the free version",
-   "by": "Owner"
+  "now": {
+    "doing": "0.3.6: fixes for seven reports are on the branch fix/0.3.6-reports",
+    "detail": "Each has its own commit, and all but the canvas buttons have tests. None has been compiled yet: cloud sessions can't build Swift or Metal.",
+    "waiting": "The build Mac, connected on 1 January, and #563 merged so main builds again.",
+    "next": "Build, run the tests and try each fix on the Mac; then main, and replies on the reports."
   },
-  {
-   "at": "2026-11-04",
-   "decision": "0.3.6 ships under the 67,000 KB size budget without waiting for ARC-32",
-   "why": "Making the generative engine a separate download can come later",
-   "by": "Owner"
-  }
- ],
- "log": [
-  {
-   "at": "2026-12-31T15:00:31+00:00",
-   "text": "Work resumed. Read the reports filed since 0.3.5, traced both engine crashes to their lines, and made this board. The order of milestones is a proposal.",
-   "who": "Claude"
-  }
- ]
+  "needsYou": [
+    {
+      "id": "merge-563",
+      "title": "Merge #563 so main builds on CI again",
+      "detail": "Every CI run on main I checked since 20 November fails. This is a contributor's one-line fix. Its tests passed; the job then hit its 90-minute limit during the Release build, which the contributor ran on their own Mac.",
+      "unblocks": "Every other fix, and #557",
+      "blocking": true
+    },
+    {
+      "id": "build-mac",
+      "title": "Connect the build Mac",
+      "detail": "The fixes on fix/0.3.6-reports need compiling, their tests run, and each tried in the app.",
+      "unblocks": "Landing the 0.3.6 fixes",
+      "blocking": true
+    },
+    {
+      "id": "mask-516",
+      "title": "Look again at #516: AI masks on lens-corrected photos",
+      "detail": "The fix is on main, but on 17 December a user on a 0.3.6 build wrote that Update AI Masks still leaves the mask out of place. Fix it before the release, or release and follow up.",
+      "blocking": false
+    },
+    {
+      "id": "dec-108",
+      "title": "Decide AI Denoise's first model (DEC-108)",
+      "detail": "Train Redlamp's own network, or offer an open one first if its licence is cleared. Eleven of the design's twelve steps don't depend on this.",
+      "unblocks": "The date of 0.4.0",
+      "blocking": false
+    },
+    {
+      "id": "dec-80",
+      "title": "Choose the iPhone concepts to prototype (DEC-80)",
+      "detail": "The study and wireframes are done.",
+      "unblocks": "The iPhone prototypes",
+      "blocking": false
+    }
+  ],
+  "phases": [
+    {
+      "id": "p1",
+      "name": "Trust",
+      "note": "Fix what people hit in 0.3.5"
+    },
+    {
+      "id": "p2",
+      "name": "Parity",
+      "note": "What still separates Redlamp from Lightroom"
+    },
+    {
+      "id": "p3",
+      "name": "Sell",
+      "note": "Ways to support it by buying it"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "name": "0.3.6: reliability",
+      "phase": "p1",
+      "status": "active",
+      "gate": "main green, the chosen reports fixed, and your approval in the release room",
+      "groups": [
+        {
+          "name": "Unblock",
+          "items": [
+            {
+              "title": "#563: main builds with Xcode 26",
+              "state": "you",
+              "note": "merge it"
+            },
+            {
+              "title": "#557: Masking tool in three panels",
+              "state": "todo",
+              "note": "contributor's; needs #563 first, then your review"
+            }
+          ]
+        },
+        {
+          "name": "Crashes and hangs",
+          "items": [
+            {
+              "title": "#573: crash on a very large photo",
+              "state": "doing",
+              "note": "written; not compiled yet"
+            },
+            {
+              "title": "#537: crash merging a focus stack of mixed sizes",
+              "state": "doing",
+              "note": "written; not compiled yet"
+            },
+            {
+              "title": "#572: hangs while a network folder indexes",
+              "state": "doing",
+              "note": "polling fixed; not compiled, and the report itself needs a network folder to check"
+            },
+            {
+              "title": "#565: memory climbs to 30 GB",
+              "state": "todo",
+              "note": "cause unknown; measure first"
+            },
+            {
+              "title": "#574: 35 s hang",
+              "state": "todo",
+              "note": "no stack recorded; needs UX-59"
+            }
+          ]
+        },
+        {
+          "name": "Everyday bugs",
+          "items": [
+            {
+              "title": "#568 and #578: Custom crop stays locked",
+              "state": "doing",
+              "note": "written; not compiled yet"
+            },
+            {
+              "title": "#566: undoing a crop takes many steps",
+              "state": "you",
+              "note": "works per drag; a design choice"
+            },
+            {
+              "title": "#577: clicks fall through canvas buttons",
+              "state": "doing",
+              "note": "written; needs trying by hand"
+            },
+            {
+              "title": "#567: Copy and Paste missing in the grid's menu",
+              "state": "doing",
+              "note": "written; not compiled yet"
+            },
+            {
+              "title": "#570: sort and filter do nothing",
+              "state": "todo",
+              "note": "a matching defect found; small to medium"
+            },
+            {
+              "title": "#575: model download gives up at once",
+              "state": "todo",
+              "note": "probably the network; retries could wait; small"
+            }
+          ]
+        },
+        {
+          "name": "Already on main, unreleased",
+          "items": [
+            {
+              "title": "Output sharpening on export",
+              "state": "done"
+            },
+            {
+              "title": "Background colour around the photo",
+              "state": "done"
+            },
+            {
+              "title": "Export from the Library's grid",
+              "state": "done"
+            },
+            {
+              "title": "AI masks sit right on lens-corrected photos",
+              "state": "doing",
+              "note": "a user still sees it on #516"
+            },
+            {
+              "title": "Import window, Select All and folder fixes",
+              "state": "done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "0.4.0: AI Denoise",
+      "phase": "p2",
+      "status": "next",
+      "gate": "Judged against Lightroom on the benchmark photos",
+      "groups": [
+        {
+          "name": "Denoise",
+          "items": [
+            {
+              "title": "The design",
+              "state": "done"
+            },
+            {
+              "title": "Benchmarks with Lightroom's results",
+              "state": "doing"
+            },
+            {
+              "title": "The stage, cache and Amount",
+              "state": "todo"
+            },
+            {
+              "title": "The model",
+              "state": "you",
+              "note": "DEC-108"
+            }
+          ]
+        },
+        {
+          "name": "Removal",
+          "items": [
+            {
+              "title": "Sharper and cleaner generative fills",
+              "state": "doing"
+            },
+            {
+              "title": "Remove Reflections",
+              "state": "doing"
+            }
+          ]
+        },
+        {
+          "name": "Masks",
+          "items": [
+            {
+              "title": "Subject and Sky measured against Lightroom",
+              "state": "doing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "name": "Closing the gaps",
+      "phase": "p2",
+      "status": "next",
+      "gate": "The comparison's gaps that people report are closed",
+      "groups": [
+        {
+          "name": "Lenses",
+          "items": [
+            {
+              "title": "Canon and Nikon embedded corrections",
+              "state": "todo",
+              "note": "#558, #576; not on the roadmap yet"
+            },
+            {
+              "title": "Lens database for everyone (LNS-03)",
+              "state": "todo",
+              "note": "waits on legal advice"
+            }
+          ]
+        },
+        {
+          "name": "Library",
+          "items": [
+            {
+              "title": "Apple Photos without copying",
+              "state": "doing"
+            },
+            {
+              "title": "Lightroom Classic import",
+              "state": "doing"
+            },
+            {
+              "title": "Share, camera settings panel, Angle stepper",
+              "state": "todo"
+            }
+          ]
+        },
+        {
+          "name": "Later in 1.0",
+          "items": [
+            {
+              "title": "HDR editing and export",
+              "state": "todo"
+            },
+            {
+              "title": "Watermarks",
+              "state": "todo"
+            },
+            {
+              "title": "Accessibility",
+              "state": "todo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "name": "Mac App Store",
+      "phase": "p3",
+      "status": "next",
+      "gate": "The compliance checklist passes and Apple approves the build",
+      "groups": [
+        {
+          "name": "Built",
+          "items": [
+            {
+              "title": "The App Store build target",
+              "state": "done"
+            },
+            {
+              "title": "Acknowledgements and trademarks",
+              "state": "done"
+            },
+            {
+              "title": "Activity log setting",
+              "state": "done"
+            }
+          ]
+        },
+        {
+          "name": "To build",
+          "items": [
+            {
+              "title": "App Sandbox",
+              "state": "doing",
+              "note": "study done"
+            },
+            {
+              "title": "Signing, upload and TestFlight",
+              "state": "todo"
+            },
+            {
+              "title": "Privacy manifest and policy",
+              "state": "todo"
+            },
+            {
+              "title": "Tip jar",
+              "state": "todo"
+            },
+            {
+              "title": "Model packs hosted by Apple",
+              "state": "doing"
+            },
+            {
+              "title": "App Store edition's own wording and settings",
+              "state": "todo"
+            }
+          ]
+        },
+        {
+          "name": "Yours",
+          "items": [
+            {
+              "title": "Price, and whether one purchase covers iPhone and iPad",
+              "state": "you",
+              "note": "DEC-88; study not written"
+            },
+            {
+              "title": "Legal questions",
+              "state": "you",
+              "note": "DEC-93, 94, 99, 100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "name": "iPhone and iPad",
+      "phase": "p3",
+      "status": "later",
+      "gate": "On the App Store, paid",
+      "groups": [
+        {
+          "name": "Design",
+          "items": [
+            {
+              "title": "Study and wireframes",
+              "state": "done"
+            },
+            {
+              "title": "Choice of concepts",
+              "state": "you",
+              "note": "DEC-80"
+            },
+            {
+              "title": "Prototypes on a phone",
+              "state": "todo"
+            }
+          ]
+        },
+        {
+          "name": "Build",
+          "items": [
+            {
+              "title": "Editor logic shared with the Mac",
+              "state": "todo"
+            },
+            {
+              "title": "Engine within a phone's memory",
+              "state": "todo"
+            },
+            {
+              "title": "The iPhone editor",
+              "state": "todo"
+            },
+            {
+              "title": "App Store release",
+              "state": "todo"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "later": "After 1.0: tethered shooting, panorama and HDR merge, AI culling and search, sync, lens blur.",
+  "flow": {
+    "title": "How a report becomes a fix",
+    "note": "Nothing is fixed or answered before your triage",
+    "nodes": [
+      {
+        "id": "read",
+        "label": "Read"
+      },
+      {
+        "id": "triage",
+        "label": "Your triage"
+      },
+      {
+        "id": "repro",
+        "label": "Failing test"
+      },
+      {
+        "id": "fix",
+        "label": "Fix"
+      },
+      {
+        "id": "gate",
+        "label": "Push gate"
+      },
+      {
+        "id": "reply",
+        "label": "Reply and close"
+      },
+      {
+        "id": "release",
+        "label": "Release"
+      }
+    ],
+    "edges": [
+      {
+        "from": "read",
+        "to": "triage"
+      },
+      {
+        "from": "triage",
+        "to": "repro"
+      },
+      {
+        "from": "repro",
+        "to": "fix"
+      },
+      {
+        "from": "fix",
+        "to": "gate"
+      },
+      {
+        "from": "gate",
+        "to": "reply"
+      },
+      {
+        "from": "reply",
+        "to": "release"
+      },
+      {
+        "from": "gate",
+        "to": "fix",
+        "label": "fails"
+      }
+    ],
+    "current": "fix"
+  },
+  "roles": [],
+  "agents": [],
+  "decisions": [
+    {
+      "at": "2026-10-15",
+      "decision": "Sell the same app on the Mac App Store as a one-time purchase with a tip jar; the direct download stays free (DEC-87)",
+      "why": "People can support the project, and nothing is held back from the free version",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-11-04",
+      "decision": "0.3.6 ships under the 67,000 KB size budget without waiting for ARC-32",
+      "why": "Making the generative engine a separate download can come later",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T15:08:58+00:00",
+      "decision": "Start on the reports proposed for 0.3.6, and verify them on the build Mac",
+      "why": "Cloud sessions can't build the app",
+      "by": "Owner"
+    }
+  ],
+  "log": [
+    {
+      "at": "2026-12-31T15:00:31+00:00",
+      "text": "Work resumed. Read the reports filed since 0.3.5, traced both engine crashes to their lines, and made this board. The order of milestones is a proposal.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T15:08:58+00:00",
+      "text": "Replied on #569 that regular development resumes. Wrote fixes for #568, #578, #537, #573, #577, #567 and #572 on fix/0.3.6-reports; none compiled yet.",
+      "who": "Claude"
+    }
+  ]
 }
