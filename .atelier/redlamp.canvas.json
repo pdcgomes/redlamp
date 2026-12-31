@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T16:25:44+00:00",
+  "updated": "2026-12-31T17:33:54+00:00",
   "links": [
     {
       "label": "Repository",
@@ -48,10 +48,10 @@
       "blocking": true
     },
     {
-      "id": "decisions-2026-12-31-c",
-      "title": "Answer three questions and tick what's next",
-      "detail": "On the Redlamp decisions page: whether CI's sample photos are kept on GitHub, what must happen before AutoShade ships as AI Denoise, and how Canon and Nikon lens corrections arrive.",
-      "unblocks": "CI on main, AI Denoise's model and the next process version",
+      "id": "decisions-2026-12-31-d",
+      "title": "Answer two questions and tick what's next",
+      "detail": "On the Redlamp decisions page: whether CI's sample photos are kept on GitHub, and what must happen before AutoShade ships as AI Denoise.",
+      "unblocks": "CI on main and AI Denoise's model",
       "blocking": false
     },
     {
@@ -163,7 +163,7 @@
             {
               "title": "#570: sort and filter do nothing",
               "state": "doing",
-              "note": "the filter bar now says iCloud Drive folders can't be sorted; not compiled yet. A simple sort and filter there comes after 0.3.6"
+              "note": "the filter bar's message is in 0.3.6; not compiled yet. A simple sort and filter for iCloud Drive follows it"
             },
             {
               "title": "#575: model download gives up at once",
@@ -269,9 +269,14 @@
           "name": "Lenses",
           "items": [
             {
-              "title": "Canon and Nikon embedded corrections",
+              "title": "Nikon Z embedded corrections",
+              "state": "doing",
+              "note": "#576; process 22, on claude/nikon-lens-corrections; within 0.9 px of a Z 8's own JPEG; the app isn't built yet"
+            },
+            {
+              "title": "Canon embedded corrections",
               "state": "todo",
-              "note": "#558, #576; researched: Nikon Z is ready to build, Canon is harder"
+              "note": "#558; researched; a later version"
             },
             {
               "title": "Lens database for everyone (LNS-03)",
@@ -283,6 +288,11 @@
         {
           "name": "Library",
           "items": [
+            {
+              "title": "Sort and filter in iCloud Drive",
+              "state": "doing",
+              "note": "#570; on claude/icloud-sort-filter; its logic runs on Linux, the app isn't built yet"
+            },
             {
               "title": "Apple Photos without copying",
               "state": "doing"
@@ -571,6 +581,12 @@
       "decision": "The CI changes go to main with the 0.3.6 fixes",
       "why": "The build job was close to its limit and a failed download stopped a run",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T17:33:54+00:00",
+      "decision": "Nikon Z's lens corrections come first, Canon's in a later version, each with its own process version (#558, #576)",
+      "why": "Nikon's format is well described; parts of Canon's are still unknown",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -612,6 +628,11 @@
     {
       "at": "2026-12-31T16:25:44+00:00",
       "text": "CI on main failed again before building: raw.pixls.us timed out on the first sample photo in both jobs, as in the first attempt. Proposed keeping the samples on GitHub.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T17:33:54+00:00",
+      "text": "Wrote Nikon Z's lens corrections and the simple iCloud Drive sort and filter, each on its own branch for after 0.3.6. The Nikon model matches a real Z 8 raw's camera JPEG within 0.9 px. The parts that don't need macOS were compiled and tested on Linux; neither branch has been built with Xcode.",
       "who": "Claude"
     }
   ]

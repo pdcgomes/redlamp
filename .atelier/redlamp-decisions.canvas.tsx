@@ -3,14 +3,12 @@ import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack,
 export const meta = { title: 'Redlamp decisions' };
 
 // A new round of questions gets a new name, so it starts blank.
-const round = '2026-12-31-c';
+const round = '2026-12-31-d';
 const issue = (n: number) => `https://github.com/pdcgomes/redlamp/issues/${n}`;
 
 const work = [
   { name: 'rawnindLetter', label: "Draft a letter to RawNIND's authors", hint: "It asks whether an app may offer a model trained on their photos. It costs nothing, and you send it." },
   { name: 'denoiseStage', label: 'Start building AI Denoise', hint: 'The first three of its twelve steps, on their own branch. They are the same whichever model is used.' },
-  { name: 'nikon', label: "Start on Nikon's lens corrections", hint: "The code that reads them, on its own branch. Checking it against real photos waits for the Mac." },
-  { name: 'iCloudSimple', label: 'Start on sort and filter for iCloud Drive', hint: 'The simple version you chose, on its own branch, to go in after 0.3.6.' },
   { name: 'review557', label: 'Review #557, the Masking tool in three panels', hint: 'A contributor is waiting on it. You get my findings; nothing is posted on the pull request.' },
 ];
 
@@ -32,20 +30,12 @@ const decisions = [
       { value: 'wait', label: 'No, wait for raw.pixls.us to answer again' },
     ],
   },
-  {
-    name: 'lensProcess', title: 'How should Canon and Nikon lens corrections arrive?', links: [558, 576],
-    why: "Nikon Z files are well described and ready to build. Canon's R cameras are harder: some of the format is still unknown. Photos already edited keep their look until you update them, which needs a new process version each time this ships.",
-    options: [
-      { value: 'nikon-first', label: 'Nikon Z first, Canon in a later version (recommended)' },
-      { value: 'together', label: 'Both together, in one process version' },
-      { value: 'later', label: 'Neither for now' },
-    ],
-  },
 ];
 
 const settled = [
+  'Nikon Z lens corrections first, Canon in a later version. The Nikon code is written, on its own branch, and waits for the Mac.',
   "AI Denoise uses an existing model. Training Redlamp's own waits for funding or community support.",
-  'Sort and filter in iCloud Drive: the simple version, after 0.3.6.',
+  'Sort and filter in iCloud Drive: the simple version, after 0.3.6. It is written, on its own branch, and waits for the Mac.',
   'The CI changes go to main with the 0.3.6 fixes. They are on that branch now.',
   'Undoing a crop: one step once you leave the Crop tool.',
   "#516: if AI masks are still out of place, 0.3.6 waits for the fix.",
@@ -56,7 +46,7 @@ export default function Decisions() {
   const all = work.every((w) => form.values[w.name] === true);
   return (
     <Stack>
-      <Panel title="Redlamp decisions" info="31 December, third round">
+      <Panel title="Redlamp decisions" info="31 December, fourth round">
         <Text>Tick what you want done now, answer what you can, then press Send at the bottom. I start on what you ticked. Anything left blank stays open.</Text>
       </Panel>
       <Form name={round} submitLabel="Send to Claude">
