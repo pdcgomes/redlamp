@@ -7,14 +7,7 @@ cd "$(git rev-parse --show-toplevel)"
 # A shoot of eight Nikon Z 6 frames on a tripod (the last two in smaller crop modes), and one frame
 # each from seven more cameras, beside the samples `mise run fixtures` downloads. About 800 MB.
 fetch() { # <folder> <name> <path under raw.pixls.us/data>
-    mkdir -p "$1"
-    if [[ -f "$1/$2" ]]; then
-        echo "==> $2 (cached)"
-        return
-    fi
-    echo "==> $2"
-    curl -sfL --retry 5 --retry-all-errors --connect-timeout 30 -o "$1/$2.part" "https://raw.pixls.us/data/$3"
-    mv "$1/$2.part" "$1/$2"
+    scripts/fetch-sample.sh "https://raw.pixls.us/data/$3" "$1/$2"
 }
 
 for frame in 0750 0751 0752 0753 0754 0755 0756 0757; do

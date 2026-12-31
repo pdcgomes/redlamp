@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-#MISE description="Download CC0 sample raw files from raw.pixls.us into tests/fixtures/raw and tests/fixtures/cameras"
+#MISE description="Download CC0 sample raw files (raw.pixls.us's, or their copies on GitHub) into tests/fixtures/raw and tests/fixtures/cameras"
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
-mkdir -p tests/fixtures/raw
-cd tests/fixtures/raw
 
 # One body per sensor family: Sony Bayer, Fujifilm X-Trans, Canon CR3, Nikon NEF, Apple linear DNG,
 # and a Google Pixel Bayer DNG with gain maps (lens shading) and a warp opcode.
@@ -18,22 +16,12 @@ FILES=(
 )
 
 for path in "${FILES[@]}"; do
-    name="$(basename "$path")"
-    if [[ -f "$name" ]]; then
-        echo "==> $name (cached)"
-        continue
-    fi
-    echo "==> $name"
-    curl -sfL --retry 5 --retry-all-errors --connect-timeout 30 -o "$name.part" "https://raw.pixls.us/data/$path"
-    mv "$name.part" "$name"
+    scripts/fetch-sample.sh "https://raw.pixls.us/data/$path" "tests/fixtures/raw/$(basename "$path")"
 done
 
 # The camera coverage set (tests/decode/samples.json): one sample per main maker and format, about 1.2 GB.
-cd "$(git rev-parse --show-toplevel)"
 python3 - <<'EOF'
 import hashlib, json, os, subprocess, sys
-
-RETRIES = ["--retry", "5", "--retry-all-errors", "--connect-timeout", "30"]
 
 def sha256(path):
     digest = hashlib.sha256()
@@ -47,15 +35,13 @@ os.makedirs("tests/fixtures/cameras", exist_ok=True)
 failed = 0
 for sample in manifest["samples"]:
     path = os.path.join("tests/fixtures/cameras", sample["file"])
-    if os.path.exists(path) and sha256(path) == sample["sha256"]:
-        print(f"==> {sample['file']} (cached)")
-        continue
-    print(f"==> {sample['file']} ({sample['megabytes']} MB)")
-    subprocess.run(["curl", "-sfL", *RETRIES, "-o", path + ".part", sample["url"]], check=False)
-    if os.path.exists(path + ".part") and sha256(path + ".part") == sample["sha256"]:
-        os.replace(path + ".part", path)
-    else:
+    if os.path.exists(path) and sha256(path) != sample["sha256"]:
+        os.remove(path)
+    fetched = subprocess.run(["scripts/fetch-sample.sh", sample["url"], path], check=False)
+    if fetched.returncode != 0 or sha256(path) != sample["sha256"]:
         print(f"    checksum mismatch or download failed: {sample['url']}", file=sys.stderr)
+        if os.path.exists(path):
+            os.remove(path)
         failed += 1
 sys.exit(1 if failed else 0)
 EOF
