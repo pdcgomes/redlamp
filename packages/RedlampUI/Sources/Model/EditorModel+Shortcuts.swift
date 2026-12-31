@@ -385,11 +385,19 @@ public extension EditorModel {
         if activeTool == .edit {
             expandedPanels.insert(.basic)
         }
+        revealMaskAdjustments()
         guard let current = focusedParameter, let index = cycle.firstIndex(of: current) else {
             focusedParameter = cycle.first { $0 == .exposure || $0 == .localExposure } ?? cycle[0]
             return
         }
         focusedParameter = cycle[(index + offset + cycle.count) % cycle.count]
+    }
+
+    /// Opens the Masking tool's Adjustments panel, if it's there to open, so the slider a key changes shows.
+    private func revealMaskAdjustments() {
+        if canToggle(.adjustments), !expandedMaskPanels.contains(.adjustments) {
+            toggleMaskPanel(.adjustments, solo: soloMode)
+        }
     }
 
     /// `=` / `-`: a Lightroom-sized nudge (1/40 of the slider's travel; ⇧ for 1/10). A run of
@@ -401,6 +409,7 @@ public extension EditorModel {
             ?? cycle.first { $0 == .exposure || $0 == .localExposure }
         guard let parameter, info != nil else { return }
         focusedParameter = parameter
+        revealMaskAdjustments()
         if let run = nudgeRun, run.parameter != parameter || run.photo != selection {
             endNudgeRun()
         }

@@ -324,6 +324,31 @@ struct MaskPanelKeyTests: PaletteTesting {
         }
     }
 
+    @Test func `the keys that pick and move a mask's slider open Adjustments to show it`() async throws {
+        let (model, _, cleanup) = try await openEditor()
+        defer { cleanup() }
+        model.module = .develop
+        model.activeTool = .masking
+        model.expandedMaskPanels = []
+        model.perform(.nextSetting)
+        #expect(model.expandedMaskPanels.isEmpty, "with no mask, there is no Adjustments panel to open")
+        model.startDrawing(.radial)
+        model.beginDrawing(.radial(RadialMask(center: ImagePoint(x: 0.5, y: 0.5), radiusX: 0.1, radiusY: 0.1)))
+        model.finishDrawing()
+
+        for key in [ShortcutAction.nextSetting, .previousSetting, .increaseSetting, .decreaseSetting] {
+            model.expandedMaskPanels = [.masks]
+            model.perform(key)
+            #expect(model.expandedMaskPanels == [.masks, .adjustments], "\(key)")
+            model.perform(key)
+            #expect(model.expandedMaskPanels == [.masks, .adjustments], "\(key) again leaves it open")
+        }
+        model.soloMode = true
+        model.expandedMaskPanels = [.mask]
+        model.perform(.nextSetting)
+        #expect(model.expandedMaskPanels == [.adjustments], "alone in Solo Mode")
+    }
+
     @Test func `a mask panel's key does nothing while its panel isn't shown, and never opens a Develop panel`(
     ) async throws {
         let (model, _, cleanup) = try await openEditor()

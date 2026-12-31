@@ -100,7 +100,7 @@ Lightroom's Effect menu has effects such as Dodge, Burn, Soften Skin and Teeth W
 ## Working with the sliders
 
 - They take the same gestures as every slider: double-click a label or thumb to reset it, [[⇧]]-drag for fine control, click a value to type a new one or drag it to scrub it ([[⇧]] for fine control), and use the arrow keys to step it ([[⇧]] steps by ten).
-- With the Masking tool open, [[,]] and [[.]] select the previous and next of the mask's sliders, and [[-]] and [[=]] move the selected one ([[⇧]] for larger steps).
+- With the Masking tool open, [[,]] and [[.]] select the previous and next of the mask's sliders, and [[-]] and [[=]] move the selected one ([[⇧]] for larger steps). They open the Adjustments panel if it's collapsed.
 - The overlay steps aside while you drag an adjustment or Amount, and comes back when you let go. Sliders that shape the mask itself, such as Feather, Detail and Refine, keep it showing.
 - Reset Adjustments, in the mask's menu in the list, sets every adjustment back to 0, straightens the curves, removes its Point Color swatches, and returns Amount to 100 and Detail to 0. It leaves the components as they are.
 
