@@ -640,6 +640,32 @@ struct MaskEditingTests {
         model.endEdit()
     }
 
+    @Test func `the pointer over Adjustments draws the photo again only to take the overlay off it`() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engine = StubEngine()
+        let model = EditorModel(engine: engine)
+        model.select(folder.appending(path: "IMG_0006.ARW"))
+        try await eventually { model.info != nil }
+        model.startDrawing(.radial)
+        model.beginDrawing(.radial(RadialMask(center: ImagePoint(x: 0.5, y: 0.5), radiusX: 0.2, radiusY: 0.2)))
+        model.finishDrawing()
+
+        model.showMaskOverlay = true
+        var renders = engine.renders.count
+        model.pointerOverMaskAdjustments = true
+        #expect(engine.renders.count == renders + 1 && engine.lastRender?.maskOverlay == nil)
+        model.pointerOverMaskAdjustments = false
+        #expect(engine.renders.count == renders + 2 && engine.lastRender?.maskOverlay == model.selectedMaskID)
+
+        model.showMaskOverlay = false
+        renders = engine.renders.count
+        model.pointerOverMaskAdjustments = true
+        model.pointerOverMaskAdjustments = false
+        #expect(engine.renders.count == renders, "with the overlay off, the frame is the same")
+    }
+
     /// A tool armed for a new mask takes the selected mask's overlay off the canvas until it has
     /// made the new one, so what it selects isn't seen through the other's (#354). Adding to the
     /// selected mask keeps it.

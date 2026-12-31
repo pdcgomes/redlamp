@@ -610,7 +610,8 @@ public final class EditorModel {
     /// alone (`showsMaskEditAlone`). A finger never hovers, so a drag on a slider does the same.
     public internal(set) var pointerOverMaskAdjustments = false {
         didSet {
-            if pointerOverMaskAdjustments != oldValue, activeTool == .masking {
+            // Pins and handles follow by themselves; only the overlay is in the frame.
+            if overlaidMask(overAdjustments: pointerOverMaskAdjustments) != overlaidMask(overAdjustments: oldValue) {
                 requestRender()
             }
         }
@@ -1941,7 +1942,12 @@ public final class EditorModel {
     /// under the pointer in the list, or on its pin with the pointer over the canvas, shows instead,
     /// overlay on or off.
     public var maskOverlayShown: UUID? {
-        guard activeTool == .masking, !isShowingOriginal, !showsMaskEditAlone else { return nil }
+        overlaidMask(overAdjustments: pointerOverMaskAdjustments)
+    }
+
+    private func overlaidMask(overAdjustments: Bool) -> UUID? {
+        guard activeTool == .masking, !isShowingOriginal,
+              !showsMaskEditAlone(overAdjustments: overAdjustments) else { return nil }
         if let hovered = hoveredMaskID ?? (pointerOverPanel ? nil : hoveredPinMaskID) {
             return hovered
         }
@@ -1952,7 +1958,11 @@ public final class EditorModel {
     /// shows: while the pointer is over the Adjustments panel, and while one of the mask's adjustments
     /// is being dragged (Lightroom's automatic overlay toggle), which is all a finger can do.
     public var showsMaskEditAlone: Bool {
-        isAdjustingMask || (pointerOverMaskAdjustments && selectedMaskID != nil)
+        showsMaskEditAlone(overAdjustments: pointerOverMaskAdjustments)
+    }
+
+    private func showsMaskEditAlone(overAdjustments: Bool) -> Bool {
+        isAdjustingMask || (overAdjustments && selectedMaskID != nil)
     }
 
     /// Whether a mask's adjustment or Amount is being dragged.
