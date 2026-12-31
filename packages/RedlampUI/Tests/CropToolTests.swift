@@ -62,10 +62,7 @@ struct CropToolTests {
     /// Drags the crop to `crop`, as its handles do.
     private func drag(_ crop: CropRect, in model: EditorModel) {
         model.beginEdit()
-        var next = model.recipe
-        next.crop = crop
-        model.applyLive(next)
-        model.cropIntent = crop
+        model.setCrop(crop)
         model.endEdit(.crop, "Crop")
     }
 
