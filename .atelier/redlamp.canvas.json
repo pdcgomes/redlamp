@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T18:07:11+00:00",
+  "updated": "2026-12-31T19:10:56+00:00",
   "links": [
     {
       "label": "Repository",
@@ -230,7 +230,8 @@
             },
             {
               "title": "The stage, cache and Amount",
-              "state": "todo"
+              "state": "doing",
+              "note": "Steps 1 to 3 of 12 are written on claude/ai-denoise and wait for the build Mac"
             },
             {
               "title": "The model",
@@ -604,6 +605,12 @@
       "decision": "Keep CI's sample photos on a release in the Redlamp repository, copied from the build Mac",
       "why": "raw.pixls.us timed out in both of main's last runs",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T19:10:56+00:00",
+      "decision": "Start AI Denoise's first three steps now, on their own branch",
+      "why": "They are the same whichever model is used",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -655,6 +662,11 @@
     {
       "at": "2026-12-31T18:07:11+00:00",
       "text": "Drafted the letter to RawNIND's authors, and wrote the scripts that fetch CI's sample photos from GitHub first. The copy itself is a step in the build Mac session.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T19:10:56+00:00",
+      "text": "Wrote AI Denoise's first three steps on claude/ai-denoise: the raw stages split from the demosaic, the settings an edit keeps, and what a model must declare to be run. Nothing shows in the app yet. The parts that don't need macOS pass their tests on Linux; the branch hasn't been built with Xcode.",
       "who": "Claude"
     }
   ]

@@ -3,17 +3,18 @@ import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack,
 export const meta = { title: 'Redlamp decisions' };
 
 // A new round of questions gets a new name, so it starts blank.
-const round = '2026-12-31-e';
+const round = '2026-12-31-f';
 const issue = (n: number) => `https://github.com/pdcgomes/redlamp/issues/${n}`;
 
 const work = [
-  { name: 'denoiseStage', label: 'Start building AI Denoise', hint: 'The first three of its twelve steps, on their own branch. They are the same whichever model is used.' },
+  { name: 'denoiseNext', label: 'Carry on with AI Denoise', hint: 'Steps 4 and 5: running a model over a photo in tiles. I would wait until the Mac has built steps 1 to 3, but they can be written before that.' },
   { name: 'review557', label: 'Review #557, the Masking tool in three panels', hint: 'A contributor is waiting on it. You get my findings; nothing is posted on the pull request.' },
 ];
 
 const decisions: { name: string; title: string; links: number[]; why: string; options: { value: string; label: string }[] }[] = [];
 
 const settled = [
+  "AI Denoise: the first three steps are written, on their own branch, and wait for the Mac.",
   "AutoShade: ask RawNIND's authors first, and build meanwhile. The letter is drafted for you to send.",
   "CI's sample photos: kept on GitHub, copied from the build Mac.",
   'Nikon Z lens corrections first, Canon in a later version. The Nikon code is written, on its own branch, and waits for the Mac.',
