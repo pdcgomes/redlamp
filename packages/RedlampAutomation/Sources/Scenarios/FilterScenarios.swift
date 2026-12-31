@@ -168,7 +168,9 @@
     }
 
     enum FilterScenarios {
-        static let all: [Scenario] = [text, columns, sources, empty, suggestion, moments, momentsPerformance, damaged]
+        static let all: [Scenario] = [
+            text, columns, sources, iCloudDrive, empty, suggestion, moments, momentsPerformance, damaged,
+        ]
             + LensScenarios.all + FilterBarScenarios.all
 
         private static let raws: Set<String> = ["arw", "raf", "cr2", "cr3", "nef", "dng", "orf", "pef", "rw2", "3fr"]
@@ -359,6 +361,63 @@
                 app.covered(.feature("library.collections"), via: .mouse)
                 try app.main { $0.libraryFilters?.setFilter(LibraryFilter()) }
                 try app.wait("the collection's three photos") { $0.items.count == 3 && !$0.library.isFiltered }
+            }
+        }
+
+        static let iCloudDrive = Scenario(
+            "library.filter-icloud",
+            "A folder in iCloud Drive, which the library doesn't index: a query typed shows its rated photos, a photo "
+                + "rated out of the filter leaves, a sort turns them round, and what it can't be asked for is said",
+            claims: [.feature("library.filter"), .action(.sortByName), .action(.reverseSort)],
+        ) { app in
+            let scratch = try SourcesScratch(app, photos: ["A.jpg", "B.jpg", "C.jpg"])
+            guard let service = try app.main({ $0.library.service }) else { throw ScenarioSkip("the library is off") }
+            let depth = try app.main { $0.cullingUndoCount }
+            defer {
+                try? app.takeBackCulling(to: depth)
+                try? app.resetFilter()
+                try? app.main { _ in service.takeAsICloudDrive(scratch.folder, false) }
+                app.removeScratch(scratch)
+            }
+            // Never added to Folders, so it's listed from the disk.
+            try app.main { model in
+                service.takeAsICloudDrive(scratch.folder, true)
+                model.showFolder(scratch.folder)
+                model.showLibrary(.grid)
+            }
+            try app.wait("the folder's three photos", timeout: 30) { model in
+                model.folder == scratch.folder && !model.library.isListing && model.items.count == 3
+            }
+            for name in ["A.jpg", "C.jpg"] {
+                try app.clickStill("grid.\(name)")
+                try app.press(.rating3)
+                try app.wait("\(name) rated 3") {
+                    $0.library.item(for: scratch.photo(name))?.metadata.rating == 3
+                }
+            }
+            try app.press(.toggleFilterBar)
+            try app.wait("the filter bar's text to take the keyboard") { _ in
+                (Views.editorWindow?.firstResponder as? NSTextView)?.delegate is NSTextField
+            }
+            try app.typeQuery("rating>=3")
+            try app.wait("the two rated photos, of three") { model in
+                model.items.map(\.name) == ["A.jpg", "C.jpg"] && model.libraryFilterNote.isEmpty
+                    && model.libraryFilters?.listed.map { $0.shown == 2 && $0.total == 3 } == true
+            }
+            app.covered(.feature("library.filter"), via: .key)
+            try app.leaveFilterText()
+            try app.choose(.sortByName)
+            try app.choose(.reverseSort)
+            try app.wait("them the other way round") { $0.items.map(\.name) == ["C.jpg", "A.jpg"] }
+            app.covered([.action(.sortByName), .action(.reverseSort)], via: .menu)
+            try app.clickStill("grid.C.jpg")
+            try app.press(.rating1)
+            try app.wait("C to leave, and A active") { model in
+                model.items.map(\.name) == ["A.jpg"] && model.selection == scratch.photo("A.jpg")
+            }
+            try app.main { $0.libraryFilters?.setText("iso>=100") }
+            try app.wait("every photo, and what the bar says instead") { model in
+                model.items.count == 3 && !model.libraryFilterNote.isEmpty
             }
         }
 

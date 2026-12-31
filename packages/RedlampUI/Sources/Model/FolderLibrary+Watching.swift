@@ -113,7 +113,7 @@ extension FolderLibrary {
         guard !isShownFromLibrary, !isListing, watching.walks == 0 else { return }
         let generation = generation
         let shown = directories.filter { shows($0) }.sorted()
-        let (rows, listed, subfolders, now) = (items.allRows, listedDirectories, includesSubfolders, clock())
+        let (rows, listed, subfolders, now) = (allListed, listedDirectories, includesSubfolders, clock())
         guard !shown.isEmpty, let grouped = try? await scheduler.run(.lookAhead, {
             Dictionary(grouping: rows, by: \.folderPath)
         }) else { return }
@@ -254,6 +254,9 @@ extension FolderLibrary {
     /// several looks for stacks once itself (`findingStacks: false`).
     func merge(_ listing: FolderListing?, at directory: String, findingStacks: Bool = true) {
         guard !isShownFromLibrary else { return }
+        guard onDisk?.isChanging != false else {
+            return changingAll { merge(listing, at: directory, findingStacks: findingStacks) }
+        }
         let now = clock()
         var incoming: [URL: LibraryItem] = [:]
         for var item in listing.map(LibraryItem.items) ?? [] {
@@ -388,7 +391,7 @@ extension FolderLibrary {
     /// while a directory's listing is unchanged. Versions (LIB-48) are never frames of one.
     func refreshStacks() {
         let generation = generation
-        let snapshot = items.allRows
+        let snapshot = allListed
         let cached = stackCache.mapValues(\.signature)
         scheduler.submit(.background, key: keyPrefix + "stacks:\(generation)") {
             var groups: [String: [LibraryItem]] = [:]

@@ -433,6 +433,16 @@ public extension LibraryFilters {
         findOffers(after: listing)
     }
 
+    /// A folder in iCloud Drive filtered or sorted without the library, whose columns and offers know nothing of it;
+    /// nil once it's neither.
+    internal func listedOnDisk(_ photos: (shown: Int, total: Int)?, by filter: LibraryListFilter) {
+        listings += 1
+        lastListed = LibraryListFilterSummary(query: filter.query, sort: filter.sort, reversed: filter.reversed)
+        if listed?.shown != photos?.shown || listed?.total != photos?.total {
+            listed = photos
+        }
+    }
+
     // MARK: - A filter that finds nothing
 
     /// When the list the filter made is empty and the source isn't: the term to offer to take out, and a name

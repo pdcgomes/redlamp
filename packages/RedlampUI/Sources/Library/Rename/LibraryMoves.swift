@@ -228,6 +228,19 @@ extension FolderLibrary {
             publish(LibraryDiff())
             return [:]
         }
+        if onDisk != nil {
+            let restoredIDs = Array(newPhotoIDs(moves.restoring.count))
+            changingAll(before: before) {
+                let moved = Self.moving(
+                    moves, items: items.allRows, photoIDs: photoIDs, positions: positions, revision: revision,
+                    filtered: false, restoredIDs: restoredIDs,
+                )
+                apply(moved, moves)
+                publish(moved.diff)
+            }
+            let shown = zip(moves.restoring, restoredIDs).filter { $0.0.version == nil && positions[$0.0.url] != nil }
+            return Dictionary(shown.map { ($0.url, $1) }) { first, _ in first }
+        }
         while true {
             let restoredIDs = moves.restoring.isEmpty ? [] : Array(newPhotoIDs(moves.restoring.count))
             let shown = (

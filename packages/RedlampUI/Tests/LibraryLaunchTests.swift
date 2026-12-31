@@ -218,7 +218,7 @@ struct LibraryLaunchTests {
         #expect(version == LibraryCore.indexVersion)
     }
 
-    @Test func `the filter bar says a sort or filter waits for the index, and that iCloud Drive has neither`(
+    @Test func `the filter bar says a sort or filter waits for the index, and iCloud Drive's folders have their own`(
     ) async throws {
         defer { cleanUp() }
         try photos(["IMG_1.JPG", "IMG_2.JPG"])
@@ -237,10 +237,34 @@ struct LibraryLaunchTests {
         model.reverseSort()
         #expect(model.libraryFilterNote == "Sorting and filters apply once the library has indexed this folder")
         service.iCloudRoots = [LibraryService.path(root)]
-        #expect(model.libraryFilterNote == "Redlamp can't sort or filter folders in iCloud Drive")
-        model.reverseSort()
         #expect(model.libraryFilterNote.isEmpty)
+        model.reverseSort()
+        model.sort(by: .name)
+        model.reverseSort()
+        #expect(library.items.map(\.name) == ["IMG_2.JPG", "IMG_1.JPG"])
+        model.sort(by: .captured)
+        #expect(model.libraryFilterNote == "Folders in iCloud Drive can't be sorted by capture or edit time")
+        #expect(library.items.map(\.name) == ["IMG_1.JPG", "IMG_2.JPG"])
+
+        library.update(photo("IMG_2.JPG")) { $0.metadata.flag = .pick }
         model.libraryFilters?.setText("flag:pick")
-        #expect(model.libraryFilterNote == "Redlamp can't sort or filter folders in iCloud Drive")
+        #expect(library.items.map(\.name) == ["IMG_2.JPG"])
+        #expect(model.libraryFilters?.listed.map { $0.shown == 1 && $0.total == 2 } == true)
+        model.sort(by: .folder)
+        #expect(model.libraryFilterNote.isEmpty)
+        model.libraryFilters?.setText("iso>=800")
+        #expect(model.libraryFilterNote == "In iCloud Drive, filters find flags, stars, labels and edits only")
+        #expect(library.count == 2)
+
+        // Opened again, it has its filter from the first, once its badges are in.
+        model.libraryFilters?.setText("rating:5")
+        #expect(library.count == 0)
+        try library.sidecars.store(for: photo("IMG_1.JPG")).save(
+            Sidecar(recipe: EditRecipe(), metadata: PhotoMetadata(rating: 5)), for: photo("IMG_1.JPG"),
+        )
+        var shown: [[String]] = []
+        library.open(root) { shown.append($0.map(\.name)) }
+        try await eventually { !shown.isEmpty }
+        #expect(shown == [["IMG_1.JPG"]])
     }
 }

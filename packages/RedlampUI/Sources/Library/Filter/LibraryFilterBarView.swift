@@ -566,18 +566,23 @@ extension LibraryFilterBarView {
     }
 }
 
-extension EditorModel {
+public extension EditorModel {
     /// The note beside the filter bar's count: while the library opens, what its search waits for; with a filter or a
-    /// sort on a folder the library hasn't indexed, that they wait for it, or that they do nothing in iCloud Drive,
+    /// sort on a folder the library hasn't indexed, that they wait for it, or what they can't do in iCloud Drive,
     /// whose folders it never indexes.
-    var libraryFilterNote: String {
+    @_spi(Harness) var libraryFilterNote: String {
         if let waiting = library.libraryWaiting {
             return "\(waiting)…"
         }
         guard let folder, !library.isShownFromLibrary, let filters = libraryFilters,
               !filters.filter.isEmpty || filters.sort != LibrarySort() else { return "" }
-        return library.service?.isLeftInICloudDrive(folder) == true
-            ? "Redlamp can't sort or filter folders in iCloud Drive"
-            : "Sorting and filters apply once the library has indexed this folder"
+        guard library.service?.isLeftInICloudDrive(folder) == true else {
+            return "Sorting and filters apply once the library has indexed this folder"
+        }
+        let request = filters.request(for: folder, includingSubfolders: library.includesSubfolders)
+        if !request.canFilterOnDisk {
+            return "In iCloud Drive, filters find flags, stars, labels and edits only"
+        }
+        return request.canSortOnDisk ? "" : "Folders in iCloud Drive can't be sorted by capture or edit time"
     }
 }

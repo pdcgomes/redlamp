@@ -164,7 +164,9 @@ public final class FolderLibrary {
     @ObservationIgnored var generation = 0
     @ObservationIgnored private var observers: [UUID: @MainActor (LibraryDiff) -> Void] = [:]
     /// The first rows of probe batches still waiting, for `prioritize`.
-    @ObservationIgnored private var probeStarts: Set<Int> = []
+    @ObservationIgnored var probeStarts: Set<Int> = []
+    /// The open folder is in iCloud Drive and filtered or sorted here (`FolderLibrary+DiskFilter`).
+    @ObservationIgnored var onDisk: DiskFilter?
     @ObservationIgnored private var probedGeneration = 0
     /// The last photo shown in each folder (paths), most recent last.
     @ObservationIgnored var lastPhotos: [String: String] = [:]
@@ -383,6 +385,7 @@ public final class FolderLibrary {
     /// library show it once it can.
     func list(_ folder: URL, generation: Int, opened: @escaping @MainActor ([LibraryItem]) -> Void) {
         let includesSubfolders = includesSubfolders
+        followDiskFilter()
         Task {
             if includesSubfolders {
                 var announced = false
@@ -401,7 +404,7 @@ public final class FolderLibrary {
                 isListing = false
                 isOpenFolderUnavailable = !listed
                 if !announced {
-                    opened(items.allRows)
+                    announce(opened)
                 }
                 refreshStacks()
                 awaitLibrary(generation)
@@ -421,9 +424,11 @@ public final class FolderLibrary {
                 if found != nil {
                     listedDirectories = [folder.path]
                 }
-                replace(with: found ?? [])
-                probeSidecars(in: 0 ..< items.count, generation: generation)
-                opened(items.allRows)
+                changingAll {
+                    replace(with: found ?? [])
+                    probeSidecars(in: 0 ..< items.count, generation: generation)
+                }
+                announce(opened)
                 refreshStacks()
                 awaitLibrary(generation)
                 _ = try? await scheduler.run(.background) { SidecarStore.removeLeftovers(in: folder) }
@@ -474,18 +479,21 @@ public final class FolderLibrary {
     /// Adds photos after the last (a subfolder's, in walk order).
     private func append(_ new: [LibraryItem]) {
         guard !new.isEmpty else { return }
-        let start = items.count
-        items += new
-        photoIDs += newPhotoIDs(new.count)
-        photosMoved()
-        reindex(from: start)
-        publish(LibraryDiff(inserted: IndexSet(integersIn: start ..< items.count)))
-        probeSidecars(in: start ..< items.count, generation: generation)
+        changingAll(soon: true) {
+            let start = items.count
+            items += new
+            photoIDs += newPhotoIDs(new.count)
+            photosMoved()
+            reindex(from: start)
+            publish(LibraryDiff(inserted: IndexSet(integersIn: start ..< items.count)))
+            probeSidecars(in: start ..< items.count, generation: generation)
+        }
     }
 
     /// Adds a photo in name order (a stack document just saved), to a folder's photos: a Library entry's or a
     /// collection's photos are the library's, whose list brings it.
     func insert(_ item: LibraryItem) {
+        guard onDisk?.isChanging != false else { return changingAll { insert(item) } }
         guard fromLibrary.sourcePaths == nil, positions[item.url] == nil else { return }
         fromLibrary.indexIDs = false
         let index = items.firstIndex { FileOrder.precedes(item.name, $0.name) } ?? items.count
@@ -503,7 +511,13 @@ public final class FolderLibrary {
 
     /// Changes the badges of the photo `address` names: a file's own row, or one of its versions' (LIB-48).
     func update(_ address: PhotoAddress, _ change: (inout LibraryItem) -> Void) {
-        guard let index = index(of: address) else { return }
+        guard let index = index(of: address) else {
+            // One its folder's filter leaves out.
+            if onDisk?.isChanging == false {
+                changingAll(soon: true) { update(address, change) }
+            }
+            return
+        }
         var item = items[index]
         change(&item)
         guard item != items[index] else { return }
@@ -523,7 +537,12 @@ public final class FolderLibrary {
     }
 
     func publish(_ diff: LibraryDiff) {
+        guard onDisk?.isChanging != true else {
+            onDisk?.hasChanged = true
+            return
+        }
         adjust?(diff)
+        keepListed(diff)
         count = items.count
         revision += 1
         for observer in observers.values {
@@ -555,7 +574,7 @@ public final class FolderLibrary {
                 Task { @MainActor [weak self] in
                     guard let self, self.generation == generation else { return }
                     probeStarts.remove(start)
-                    apply(summaries)
+                    changingAll(soon: true) { apply(summaries) }
                 }
             }
         }
@@ -590,10 +609,12 @@ public final class FolderLibrary {
 
     /// Shows the versions of `url`'s edit as `versions`, read from its sidecar, lists them.
     func showVersions(_ versions: [VersionSummary], of url: URL) {
-        guard let index = positions[url] else { return }
-        var changes = VersionChanges()
-        follow(versions, ofRow: index, into: &changes)
-        apply(changes)
+        changingAll {
+            guard let index = positions[url] else { return }
+            var changes = VersionChanges()
+            follow(versions, ofRow: index, into: &changes)
+            apply(changes)
+        }
     }
 
     /// The rows of a folder's photos changed, and the versions' rows it gains and loses, as its sidecars are read.
@@ -647,7 +668,8 @@ public final class FolderLibrary {
 
     /// Reads the badges of these rows before any others still waiting.
     public func prioritize(_ rows: Range<Int>) {
-        guard !rows.isEmpty, probedGeneration == generation else { return }
+        // A filtered folder's rows aren't those its batches are keyed by.
+        guard !rows.isEmpty, probedGeneration == generation, onDisk == nil else { return }
         let prefix = probeKeyPrefix(generation)
         for start in max(rows.lowerBound - Self.probeBatch + 1, 0) ..< rows.upperBound
             where probeStarts.contains(start) {

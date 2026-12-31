@@ -10,7 +10,7 @@ public extension FolderLibrary {
     /// Whether the photos shown are filtered or sorted, rather than the source's as it lists them: a
     /// folder's as Folders does, an entry's or a collection's in capture order.
     var isFiltered: Bool {
-        (fromLibrary.list?.filter ?? fromLibrary.sourceList?.filter).map { !$0.isEmpty } ?? false
+        onDisk != nil || (fromLibrary.list?.filter ?? fromLibrary.sourceList?.filter).map { !$0.isEmpty } ?? false
     }
 
     /// The filter bar of the library the folders are shown from.

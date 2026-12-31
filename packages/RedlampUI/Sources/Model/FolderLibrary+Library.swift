@@ -73,11 +73,15 @@ public extension FolderLibrary {
         self.service = service
         counting.observation = service.observe { [weak self] in
             self?.countFolders()
+            self?.followDiskFilter()
             self?.followTrash()
             self?.findUnfinishedSidecarMove()
             self?.readHighestIndexID()
         }
         service.removed = { [weak self] in self?.onRemoved?() }
+        service.filterOnDisk = { [weak self] folder, subfolders, filter in
+            self?.filterOnDisk(folder, includingSubfolders: subfolders, by: filter) == true
+        }
         service.takenFromOtherApps = { [weak self] photos in self?.onTakenFromOtherApps?(photos) }
         service.start(following: roots.map(\.url), removingOthers: hasSavedRoots)
     }
@@ -166,6 +170,7 @@ extension FolderLibrary {
         _ folder: URL, from service: LibraryService, generation: Int, wanted: [URL] = [],
         opened: (@MainActor ([LibraryItem]) -> Void)?,
     ) {
+        setDiskFilter(LibraryListFilter())
         fromLibrary.waiting = false
         fromLibrary.observation = nil
         fromLibrary.awaitingFirst = true
@@ -189,6 +194,7 @@ extension FolderLibrary {
     }
 
     func closeLibraryList() {
+        onDisk = nil
         fromLibrary.list?.close()
         fromLibrary.sourceList?.close()
         let tables = fromLibrary.tables

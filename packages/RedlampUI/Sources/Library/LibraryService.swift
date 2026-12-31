@@ -94,6 +94,8 @@ public final class LibraryService {
     /// its photos are out of every list, and of the counts made from keywords and collections, which the panels
     /// read from the index again.
     @ObservationIgnored var removed: (@MainActor () -> Void)?
+    /// Filters and sorts an open folder that has no list here for being in iCloud Drive; false for any other.
+    @ObservationIgnored var filterOnDisk: (@MainActor (URL, Bool, LibraryListFilter) -> Bool)?
     /// Called with the photos an XMP sync took other apps' fields into, or gave back theirs (LIB-24), before the lists
     /// hear of them: culling's changes stop standing over those fields (`EditorModel.forgetCulling`).
     @ObservationIgnored var takenFromOtherApps: (@MainActor ([XMPPhotoSync]) -> Void)?
@@ -694,6 +696,7 @@ extension LibraryService {
             notify()
         case let .inICloudDrive(roots):
             iCloudRoots = Set(roots)
+            notify(now: true)
         }
     }
 
@@ -701,6 +704,15 @@ extension LibraryService {
     func isLeftInICloudDrive(_ folder: URL) -> Bool {
         let path = Self.path(folder)
         return iCloudRoots.contains { path == $0 || path.hasPrefix($0 + "/") }
+    }
+
+    /// Has `folder` taken for one in iCloud Drive, or none again, for a scenario on a Mac without it.
+    @_spi(Harness) public func takeAsICloudDrive(_ folder: URL, _ isTaken: Bool) {
+        if isTaken {
+            iCloudRoots.insert(Self.path(folder))
+        } else {
+            iCloudRoots.remove(Self.path(folder))
+        }
     }
 }
 
@@ -788,7 +800,7 @@ extension LibraryService {
     @discardableResult
     func filter(_ folder: URL, includingSubfolders: Bool, by filter: LibraryListFilter) -> Bool {
         guard let list = currentList, list.folder == folder, list.includesSubfolders == includingSubfolders
-        else { return false }
+        else { return filterOnDisk?(folder, includingSubfolders, filter) == true }
         list.setFilter(filter)
         return true
     }
