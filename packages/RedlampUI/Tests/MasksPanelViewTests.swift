@@ -253,6 +253,33 @@ struct MasksPanelViewTests {
         #expect(model.history.count == steps, "with nothing left to reset, no step")
     }
 
+    /// The stub covers the whole frame, so a pin is the frame's centre.
+    @Test func `pins are placed again while the Masks panel is collapsed`() async throws {
+        let (model, cleanup) = try await openEditor()
+        defer { cleanup() }
+        let panel = MasksPanelView(model: model)
+        let window = window(panel, height: 900)
+        defer { window.orderOut(nil) }
+        func waitForPin(_ mask: UUID, x: Double) async throws -> Bool {
+            for _ in 0 ..< 400 {
+                if let pin = model.maskPins[mask], abs(pin.x - x) < 0.03 {
+                    return true
+                }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            return false
+        }
+        try await draw(0.4, in: model, window: window)
+        let mask = try #require(model.selectedMaskID)
+        #expect(try await waitForPin(mask, x: 0.5))
+
+        model.toggleMaskPanel(.masks, solo: false)
+        try await settle(window)
+        #expect(!model.isExpanded(.masks))
+        model.setCrop(CropRect(left: 0, top: 0, right: 0.5, bottom: 1))
+        #expect(try await waitForPin(mask, x: 0.25), "the left half's centre")
+    }
+
     @Test func `New Mask shows only once there are masks, as the picker makes the first`() async throws {
         let (model, cleanup) = try await openEditor()
         defer { cleanup() }

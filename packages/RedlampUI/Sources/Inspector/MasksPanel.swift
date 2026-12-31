@@ -44,7 +44,6 @@ import SwiftUI
                 } else {
                     MaskList()
                         .padding(.bottom, 8)
-                        .background(MaskThumbnailRefresher())
                     if model.selectedOutline == nil {
                         NoMaskSelected()
                             .padding(.horizontal, Theme.panelCardPadding)
@@ -247,6 +246,8 @@ struct MasksHeaderControls: View {
             )
             MaskActionsMenu()
         }
+        // The canvas's pins are placed with the thumbnails, and the header stays while the panel is collapsed.
+        .background(MaskThumbnailRefresher())
     }
 
     private func headerToggle(_ symbol: String, isOn: Binding<Bool>, help: String, identifier: String) -> some View {

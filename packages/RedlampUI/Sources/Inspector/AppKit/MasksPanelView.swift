@@ -26,8 +26,7 @@ final class MasksPanelView: ColumnView {
     private lazy var picker = padded(MaskPicker(mode: .new, inline: true).padding(.bottom, 8))
     private lazy var list = panelRows.native(
         MaskList()
-            .padding(.bottom, 8)
-            .background(MaskThumbnailRefresher()),
+            .padding(.bottom, 8),
     )
     private lazy var noSelection = padded(NoMaskSelected())
     /// The photo's masks, above New Mask, with the controls for every mask in its header. The list
