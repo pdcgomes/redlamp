@@ -1607,6 +1607,9 @@ public final class EditorModel {
     private func startEditing(_ loaded: EditRecipe) {
         cropIntent = loaded.crop
         cropAspect = menuAspect(of: loaded.crop)
+        if cropAspect == .free {
+            cropAspectLocked = false
+        }
         uprightGuides = []
         foundThings = []
         cancelGenerativeFill()

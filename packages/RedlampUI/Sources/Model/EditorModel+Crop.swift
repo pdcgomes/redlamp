@@ -181,9 +181,11 @@ public extension EditorModel {
         apply(next)
     }
 
-    /// Picks an aspect and fits the crop to it about its centre, as large as it can be.
+    /// Picks an aspect and fits the crop to it about its centre, as large as it can be, and keeps it while the crop is
+    /// dragged; Custom leaves the crop as it is and lets each side be dragged freely.
     func setCropAspect(_ aspect: CropAspect) {
         cropAspect = aspect
+        cropAspectLocked = aspect != .free
         guard let ratio = aspect.ratio(original: info?.pixelSize ?? cropFrameSize) else { return }
         let frame = cropFrameSize
         let current = recipe.crop

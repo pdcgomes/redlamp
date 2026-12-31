@@ -48,6 +48,17 @@ struct CropToolTests {
         #expect(model.history.last?.name == "Crop Aspect: \(CropAspect.square.title)")
     }
 
+    @Test func `Custom unlocks the aspect so the crop drags freely, and a preset locks it again`() async throws {
+        let model = try await openModel()
+        #expect(model.cropAspectLocked)
+        let crop = model.recipe.crop
+        model.setCropAspect(.free)
+        #expect(!model.cropAspectLocked)
+        #expect(model.recipe.crop == crop, "the crop stays as it was")
+        model.setCropAspect(.square)
+        #expect(model.cropAspectLocked)
+    }
+
     @Test func `Original keeps a photo shot in portrait portrait, at its own ratio`() async throws {
         let model = try await openModel(PixelSize(width: 400, height: 600))
         model.setCropAspect(.fiveBySeven)
