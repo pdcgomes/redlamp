@@ -13,7 +13,7 @@ fetch() { # <folder> <name> <path under raw.pixls.us/data>
         return
     fi
     echo "==> $2"
-    curl -sfL -o "$1/$2.part" "https://raw.pixls.us/data/$3"
+    curl -sfL --retry 5 --retry-all-errors --connect-timeout 30 -o "$1/$2.part" "https://raw.pixls.us/data/$3"
     mv "$1/$2.part" "$1/$2"
 }
 
