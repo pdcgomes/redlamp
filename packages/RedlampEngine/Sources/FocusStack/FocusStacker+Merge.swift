@@ -109,8 +109,17 @@ extension FocusStacker {
             try autoreleasepool {
                 let frame = try load(index)
                 lap("decode")
+                let analysis = try analyse(frame)
+                // The depth solve compares the frames pixel by pixel (#537).
+                if let first = analyses.first?.luma,
+                   (first.width, first.height) != (analysis.luma.width, analysis.luma.height) {
+                    throw EngineError.renderFailed(
+                        "a focus stack's frames must be the same size, and frame \(index + 1) is "
+                            + "\(frame.width) × \(frame.height) where the one before is \(size.width) × \(size.height)",
+                    )
+                }
                 size = (frame.width, frame.height)
-                try analyses.append(analyse(frame))
+                analyses.append(analysis)
                 lap("align")
             }
             progress(0.4 * Double(index + 1) / Double(frameCount))

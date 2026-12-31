@@ -55,12 +55,12 @@ public enum StackDetector {
         let stacked = Set(urls.filter(SupportedFormats.isStack).flatMap { url in
             ((try? FocusStackDocument.read(url))?.frameURLs(at: url) ?? []).map(\.standardizedFileURL)
         })
-        let photos = urls.filter { !SupportedFormats.isStack($0) }
+        let photos = frames(among: urls)
         let captures = zip(photos, files.captures(of: photos, concurrently: concurrently))
             .compactMap { url, capture in
                 capture.map { (url, $0) }
             }
-        return runs(captures).compactMap { run in
+        return runsByFileType(captures).compactMap { run in
             let covered = run.count { stacked.contains($0.standardizedFileURL) }
             guard covered * 2 < run.count else { return nil }
             // Frames in order, a batch at a time (one with `concurrently: false`), so only the
@@ -76,6 +76,25 @@ public enum StackDetector {
             }
             return sweep.isFocusSweep ? StackSuggestion(frames: run) : nil
         }
+    }
+
+    /// The photos among `urls` that can be frames: all but stack documents and the JPEG or HEIF a camera wrote beside a
+    /// raw of the same name, which is the same shot again.
+    static func frames(among urls: [URL]) -> [URL] {
+        let raws = Set(urls.filter(SupportedFormats.isRaw).map { $0.deletingPathExtension() })
+        return urls.filter { url in
+            !SupportedFormats.isStack(url)
+                && (SupportedFormats.isRaw(url) || !raws.contains(url.deletingPathExtension()))
+        }
+    }
+
+    /// `runs` among the files of each type apart, in the order their first frames come: a raw and a JPEG of one shot
+    /// differ in size, and a stack's frames can't (#537).
+    static func runsByFileType(_ captures: [(URL, Capture)]) -> [[URL]] {
+        let places = Dictionary(captures.enumerated().map { ($1.0, $0) }) { first, _ in first }
+        return Dictionary(grouping: captures) { $0.0.pathExtension.lowercased() }.values
+            .flatMap(runs)
+            .sorted { places[$0[0], default: 0] < places[$1[0], default: 0] }
     }
 
     /// Consecutive frames with identical settings, each within `maximumGap` of the last and not

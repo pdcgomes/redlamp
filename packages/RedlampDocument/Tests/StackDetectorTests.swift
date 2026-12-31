@@ -33,6 +33,24 @@ struct StackDetectorTests {
         #expect(StackDetector.runs(paused).map(\.count) == [4, 4])
     }
 
+    /// A raw and the JPEG beside it are one shot in two sizes, which can't be merged together (#537).
+    @Test func `a stack's frames are files of one type, the raws where a camera wrote both`() {
+        let shots = frames(4)
+        let capture = shots.map(\.1)
+        func file(_ name: String) -> URL {
+            URL(fileURLWithPath: "/shoot/\(name)")
+        }
+        let pairs = (0 ..< 4).flatMap { [file("A\($0).CR3"), file("A\($0).JPG")] }
+        #expect(StackDetector.frames(among: pairs + [file("B.JPG"), file("A.redlampstack")])
+            == (0 ..< 4).map { file("A\($0).CR3") } + [file("B.JPG")])
+
+        // Named apart, both types are here: each is a run of its own.
+        let mixed = (0 ..< 4).flatMap { [(file("\($0)a.CR3"), capture[$0]), (file("\($0)b.JPG"), capture[$0])] }
+        #expect(StackDetector.runsByFileType(mixed) == [
+            (0 ..< 4).map { file("\($0)a.CR3") }, (0 ..< 4).map { file("\($0)b.JPG") },
+        ])
+    }
+
     @Test func `a suggestion is saved beside its frames under a free name`() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

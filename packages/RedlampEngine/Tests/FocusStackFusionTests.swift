@@ -86,6 +86,14 @@ extension FocusStackTests {
         }
     }
 
+    /// The depth solve read past the end of the smaller frame's pixels (#537).
+    @Test func `frames of different sizes are refused`() throws {
+        let scene = StackTestScene(seed: 3, width: 512, height: 384)
+        let textures = try [384, 384, 383].map { try texture(scene.render(width: 512, height: $0)) }
+        let stacker = FocusStacker(device: device, queue: queue, kernels: kernels)
+        #expect(throws: EngineError.self) { try stacker.merge(frameCount: 3) { textures[$0] } }
+    }
+
     /// Frames that darken through the stack (focus breathing changes exposure) over a flat, noisy
     /// scene: nothing is sharp, so no frame should win the depth solve by being brighter.
     @Test func `brightness differences don't decide the depth`() throws {
