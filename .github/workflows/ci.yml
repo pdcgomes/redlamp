@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   # The engine's tests take 31 to 44 minutes on the runner, half the suite's time, so they run in a
-  # job of their own beside the rest, and each job finishes inside its time limit.
+  # job of their own beside the rest, whose job takes 75 to 88 minutes when it passes.
   engine-tests:
     runs-on: macos-26
     timeout-minutes: 90
@@ -45,8 +45,9 @@ jobs:
           key: libjxl-${{ hashFiles('config/vendored-libs.json', 'scripts/vendor-libjxl.sh') }}
 
       # The same files as the other job's, since either may be the one that saves them.
-      - name: Cache sample raw files
-        uses: actions/cache@v4
+      - name: Restore sample raw files
+        id: fixtures-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             tests/fixtures/raw
@@ -59,6 +60,17 @@ jobs:
         run: |
           mise run fixtures
           mise run fixtures-shoots
+
+      # Saved once fetched, not at the end of the job, so a run that fails keeps them.
+      - name: Save sample raw files
+        if: steps.fixtures-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tests/fixtures/raw
+            tests/fixtures/cameras
+            tests/fixtures/shoots
+          key: ${{ steps.fixtures-cache.outputs.cache-primary-key }}
 
       - name: Generate workspace
         run: mise run generate
@@ -87,7 +99,7 @@ jobs:
 
   build-and-test:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     # The push gate (scripts/push-gate.py) runs these steps, and the engine's tests with the rest in its
     # Test, before a push to main; keep the two in step.
@@ -137,8 +149,9 @@ jobs:
           path: vendor/build/libjxl.xcframework
           key: libjxl-${{ hashFiles('config/vendored-libs.json', 'scripts/vendor-libjxl.sh') }}
 
-      - name: Cache sample raw files
-        uses: actions/cache@v4
+      - name: Restore sample raw files
+        id: fixtures-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             tests/fixtures/raw
@@ -151,6 +164,17 @@ jobs:
         run: |
           mise run fixtures
           mise run fixtures-shoots
+
+      # Saved once fetched, not at the end of the job, so a run that fails keeps them.
+      - name: Save sample raw files
+        if: steps.fixtures-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tests/fixtures/raw
+            tests/fixtures/cameras
+            tests/fixtures/shoots
+          key: ${{ steps.fixtures-cache.outputs.cache-primary-key }}
 
       - name: Generate workspace
         run: mise run generate
