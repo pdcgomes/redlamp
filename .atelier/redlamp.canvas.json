@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T19:10:56+00:00",
+  "updated": "2026-12-31T20:04:08+00:00",
   "links": [
     {
       "label": "Repository",
@@ -667,6 +667,11 @@
     {
       "at": "2026-12-31T19:10:56+00:00",
       "text": "Wrote AI Denoise's first three steps on claude/ai-denoise: the raw stages split from the demosaic, the settings an edit keeps, and what a model must declare to be run. Nothing shows in the app yet. The parts that don't need macOS pass their tests on Linux; the branch hasn't been built with Xcode.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T20:04:08+00:00",
+      "text": "Reviewed #557, the Masking tool in three panels, by reading its code. It is sound and merges cleanly with main and the 0.3.6 fixes. Two things are worth fixing first: a double-click on Adjustments also resets Amount and Detail, and pins go stale while Masks is collapsed. Nothing was posted on it.",
       "who": "Claude"
     }
   ]
