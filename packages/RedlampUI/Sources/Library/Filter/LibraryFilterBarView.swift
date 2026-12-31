@@ -567,13 +567,17 @@ extension LibraryFilterBarView {
 }
 
 extension EditorModel {
-    /// The note beside the filter bar's count: while the library opens, what its search waits for; with
-    /// a filter on a folder the library hasn't indexed, that filters wait for it.
+    /// The note beside the filter bar's count: while the library opens, what its search waits for; with a filter or a
+    /// sort on a folder the library hasn't indexed, that they wait for it, or that they do nothing in iCloud Drive,
+    /// whose folders it never indexes.
     var libraryFilterNote: String {
         if let waiting = library.libraryWaiting {
             return "\(waiting)…"
         }
-        guard folder != nil, !library.isShownFromLibrary, libraryFilters?.filter.isEmpty == false else { return "" }
-        return "Filters apply once the library has indexed this folder"
+        guard let folder, !library.isShownFromLibrary, let filters = libraryFilters,
+              !filters.filter.isEmpty || filters.sort != LibrarySort() else { return "" }
+        return library.service?.isLeftInICloudDrive(folder) == true
+            ? "Redlamp can't sort or filter folders in iCloud Drive"
+            : "Sorting and filters apply once the library has indexed this folder"
     }
 }

@@ -217,4 +217,30 @@ struct LibraryLaunchTests {
         let version = try await #require(service.core).index.read { try $0.database.userVersion }
         #expect(version == LibraryCore.indexVersion)
     }
+
+    @Test func `the filter bar says a sort or filter waits for the index, and that iCloud Drive has neither`(
+    ) async throws {
+        defer { cleanUp() }
+        try photos(["IMG_1.JPG", "IMG_2.JPG"])
+        let library = FolderLibrary()
+        let model = EditorModel(engine: StubEngine(), library: library)
+        let service = LibraryService(paths: paths, sidecars: library.sidecars) { url, size in
+            StoreThumbnailMaker.imageIO(url, nil, size)
+        }
+        opened.services.append(service)
+        library.attach(service)
+        // Not in Folders, so the library never indexes it.
+        library.open(root)
+        try await eventually { service.isReady && !library.isListing && library.count == 2 }
+        #expect(!library.isShownFromLibrary && model.libraryFilterNote.isEmpty)
+
+        model.reverseSort()
+        #expect(model.libraryFilterNote == "Sorting and filters apply once the library has indexed this folder")
+        service.iCloudRoots = [LibraryService.path(root)]
+        #expect(model.libraryFilterNote == "Redlamp can't sort or filter folders in iCloud Drive")
+        model.reverseSort()
+        #expect(model.libraryFilterNote.isEmpty)
+        model.libraryFilters?.setText("flag:pick")
+        #expect(model.libraryFilterNote == "Redlamp can't sort or filter folders in iCloud Drive")
+    }
 }

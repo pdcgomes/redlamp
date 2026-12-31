@@ -114,6 +114,8 @@ public final class LibraryService {
     @ObservationIgnored private var memoryPressure: DispatchSourceMemoryPressure?
     /// Roots whose volumes change tracking has caught up with since launch, and that answer still.
     @ObservationIgnored private(set) var currentRoots: Set<String> = []
+    /// The roots in iCloud Drive, which `follow` leaves out of the index.
+    var iCloudRoots: Set<String> = []
     /// Folders indexed in this session, as they were listed then.
     @ObservationIgnored private var indexedFolders: Set<String> = []
     @ObservationIgnored private var observers: [UUID: @MainActor () -> Void] = [:]
@@ -546,6 +548,8 @@ extension LibraryService {
         case placed(SidecarLocator)
         /// The index took in these roots (`takeIn`).
         case takenIn([String])
+        /// Of the roots followed, those in iCloud Drive, which aren't indexed.
+        case inICloudDrive([String])
     }
 
     private nonisolated static func follow(
@@ -554,6 +558,7 @@ extension LibraryService {
     ) async {
         await core.recovered()
         let roots = paths.filter { !isInICloudDrive($0) }
+        await report(.inICloudDrive(paths.filter { !roots.contains($0) }))
         let known = await indexRoots(core)
         let added = roots.filter { !known.contains($0) }
         if !added.isEmpty {
@@ -687,7 +692,15 @@ extension LibraryService {
         case let .takenIn(paths):
             takingIn.subtract(paths)
             notify()
+        case let .inICloudDrive(roots):
+            iCloudRoots = Set(roots)
         }
+    }
+
+    /// Whether `folder` is in a root the index leaves out for being in iCloud Drive.
+    func isLeftInICloudDrive(_ folder: URL) -> Bool {
+        let path = Self.path(folder)
+        return iCloudRoots.contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 }
 
