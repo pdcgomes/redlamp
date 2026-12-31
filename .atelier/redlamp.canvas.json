@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T16:09:51+00:00",
+  "updated": "2026-12-31T16:11:12+00:00",
   "links": [
     {
       "label": "Repository",
@@ -547,6 +547,11 @@
     {
       "at": "2026-12-31T16:09:51+00:00",
       "text": "Put the open questions on a decisions page, with ticks for what to start now. Nothing on it has started.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T16:11:12+00:00",
+      "text": "CI on main after #563 failed before building: fetching a sample raw timed out, and engine-tests was given no runner. So main's compile fix is still unconfirmed by CI.",
       "who": "Claude"
     }
   ]

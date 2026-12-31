@@ -10,7 +10,7 @@ const work = [
   { name: 'review557', label: 'Review #557, the Masking tool in three panels', hint: 'A contributor is waiting on it. You get my findings; nothing is posted on the pull request.' },
   { name: 'fix570', label: 'Fix #570, sort and filter doing nothing', hint: 'Filters are ignored in folders listed from disk. Goes on the fixes branch.' },
   { name: 'fixCropUndo', label: 'Fix an unreported crop bug', hint: 'Undo a crop, change the angle, and the undone crop comes back.' },
-  { name: 'ciLimit', label: "Look into CI's 90-minute limit", hint: 'Main can show as failed when the code is fine. I propose a change; you approve it.' },
+  { name: 'ciLimit', label: 'Get CI on main dependable', hint: "Today's run failed before testing anything: a sample photo download timed out and one job got no machine. I re-run it, then propose changes for that and the 90-minute limit." },
   { name: 'macPrep', label: 'Prepare the build Mac session', hint: 'A checklist for each fix, a plan to measure memory for #565, and draft 0.3.6 release notes.' },
   { name: 'denoiseCompare', label: 'Compare the options for the AI Denoise model', hint: 'One page with a recommendation, to help with the second decision below.' },
   { name: 'lensResearch', label: 'Research Canon and Nikon lens corrections', hint: 'How their raw files store the data, and what reading it would take.' },
