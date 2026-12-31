@@ -1,81 +1,45 @@
-import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack, Table, Text, TextArea, useForm } from 'atelier';
+import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack, Text, TextArea, useForm } from 'atelier';
 
 export const meta = { title: 'Redlamp decisions' };
 
 // A new round of questions gets a new name, so it starts blank.
-const round = '2026-12-31-b';
+const round = '2026-12-31-c';
 const issue = (n: number) => `https://github.com/pdcgomes/redlamp/issues/${n}`;
 
 const work = [
+  { name: 'rawnindLetter', label: "Draft a letter to RawNIND's authors", hint: "It asks whether an app may offer a model trained on their photos. It costs nothing, and you send it." },
+  { name: 'denoiseStage', label: 'Start building AI Denoise', hint: 'The first three of its twelve steps, on their own branch. They are the same whichever model is used.' },
+  { name: 'nikon', label: "Start on Nikon's lens corrections", hint: "The code that reads them, on its own branch. Checking it against real photos waits for the Mac." },
+  { name: 'iCloudSimple', label: 'Start on sort and filter for iCloud Drive', hint: 'The simple version you chose, on its own branch, to go in after 0.3.6.' },
   { name: 'review557', label: 'Review #557, the Masking tool in three panels', hint: 'A contributor is waiting on it. You get my findings; nothing is posted on the pull request.' },
-  { name: 'macPrep', label: 'Prepare the build Mac session', hint: 'A checklist for each fix, a plan to measure memory for #565, and draft 0.3.6 release notes.' },
-  { name: 'lensResearch', label: 'Research Canon and Nikon lens corrections', hint: 'How their raw files store the data, and what reading it would take. It is on the roadmap now.' },
-  { name: 'denoiseStage', label: 'Start building AI Denoise', hint: 'The first three of its twelve steps: splitting the raw stages, the edit and the model format. None depends on which model goes first. Goes on its own branch, to compile on the Mac later.' },
 ];
 
 const decisions = [
   {
-    name: 'iCloudFilter', title: 'Should sort and filter work in iCloud Drive folders?', links: [570],
-    why: 'The likely cause of #570: Redlamp never indexes iCloud Drive, as reading every photo would download it, so sort and filter do nothing there. My fix so far only makes the filter bar say so. A simple version could sort by name, date, size and rating, and filter by flag, stars, label and edited, but not by camera, lens or capture time.',
+    name: 'autoshadeLicence', title: 'What must happen before AutoShade ships as AI Denoise?', links: [518],
+    why: "AutoShade is the only existing model that measured well and whose own licence lets you ship it. The doubt is its training photos, RawNIND, which are share-alike. The repo's rule for other models is to follow the model's own licence (DEC-24), but it left this case to a lawyer (DEC-03). AutoShade doesn't work on Fujifilm's X-Trans cameras, so those wouldn't get AI Denoise at first.",
     options: [
-      { value: 'after-036', label: 'Yes, the simple version, after 0.3.6 (recommended)' },
-      { value: 'in-036', label: 'Yes, and 0.3.6 waits for it' },
-      { value: 'message-only', label: 'No, the message is enough' },
+      { value: 'ask-authors', label: "Ask RawNIND's authors, and build meanwhile (recommended)" },
+      { value: 'follow-licence', label: "Follow AutoShade's own licence and accept the doubt" },
+      { value: 'lawyer', label: 'Wait for a lawyer' },
     ],
   },
   {
-    name: 'ciChange', title: 'Should the CI changes go to main with the 0.3.6 fixes?', links: [],
-    why: 'On the branch claude/ci-dependable: sample downloads retry, they are kept even when a run fails, and the build job gets 120 minutes. It takes 75 to 88 when it passes and was cut off at 90 twice.',
+    name: 'lensProcess', title: 'How should Canon and Nikon lens corrections arrive?', links: [558, 576],
+    why: "Nikon Z files are well described and ready to build. Canon's R cameras are harder: some of the format is still unknown. Photos already edited keep their look until you update them, which needs a new process version each time this ships.",
     options: [
-      { value: 'apply', label: 'Yes (recommended)' },
-      { value: 'not-now', label: 'Not now' },
-    ],
-  },
-  {
-    name: 'denoiseModel', title: "What should AI Denoise's first model be? (DEC-108)", links: [518],
-    why: 'The comparison is below the options.',
-    options: [
-      { value: 'own-plus-autoshade', label: "Train Redlamp's own, and offer AutoShade first only if a lawyer clears it (recommended)" },
-      { value: 'own-only', label: "Train Redlamp's own only; 0.4.0 waits for it or ships without AI Denoise" },
-      { value: 'autoshade-only', label: 'AutoShade only, if a lawyer clears it; no training for now' },
+      { value: 'nikon-first', label: 'Nikon Z first, Canon in a later version (recommended)' },
+      { value: 'together', label: 'Both together, in one process version' },
+      { value: 'later', label: 'Neither for now' },
     ],
   },
 ];
-
-const models = [
-  { model: 'Redlamp today', score: 31.0, xtrans: 'Yes', ship: 'Yes' },
-  { model: 'AutoShade v2', score: 34.5, xtrans: 'No', ship: 'Ask lawyer' },
-  { model: 'Buades 2026', score: 34.8, xtrans: 'No', ship: 'No licence' },
-  { model: 'RawForge', score: 34.3, xtrans: 'No', ship: 'No licence' },
-  { model: 'Starfish', score: 33.5, xtrans: 'Yes', ship: 'No, data' },
-  { model: "Redlamp's own", score: 35.0, xtrans: 'Yes', ship: 'Yes' },
-];
-
-function DenoiseComparison() {
-  return (
-    <Stack>
-      <Text>No open model is clear to ship today. AutoShade comes closest: it's nearly the best on real noise and the best on small text, and its own licence allows it. But it learned from photos under a share-alike licence, and whether that reaches the model is a question for a lawyer (DEC-03).</Text>
-      <Table
-        columns={[
-          { key: 'model', label: 'Model' },
-          { key: 'score', label: 'dB', align: 'right', render: (r) => r.model === "Redlamp's own" ? 'aim 35' : r.score.toFixed(1) },
-          { key: 'xtrans', label: 'X-Trans' },
-          { key: 'ship', label: 'Ship it?' },
-        ]}
-        rows={models}
-      />
-      <Text tone="muted" size="sm">dB is the score: higher is cleaner. Measured on 1 November on seven real high-ISO Bayer photos; RawForge had trained on those photos, so its score is flattered. Redlamp's own isn't trained yet; the aim is 34.5 to 35. Starfish learned from photos for academic research only. Licences are as read that day; I couldn't check them again today.</Text>
-      <Text>Training our own is the only route that covers Fujifilm's X-Trans and is clearly ours to ship. The repo's estimate is 13 to 17 engineer-weeks, plus US$5,000 to 20,000 for the training itself. The capture programme's budget (DEC-12) is still for you to approve.</Text>
-      <Text>Most of the work doesn't wait for this choice: eleven of the twelve steps are the same for any model.</Text>
-      <Link href="https://github.com/pdcgomes/redlamp/blob/main/docs/research/notes/DN-17-open-raw-denoisers.md">The full measurements</Link>
-    </Stack>
-  );
-}
 
 const settled = [
-  'Crop tool: its drags become one undo step when you leave it. Written on fix/0.3.6-reports.',
-  'The unreported crop bug: fixed on the same branch.',
-  'Canon and Nikon lens corrections: on the roadmap.',
+  "AI Denoise uses an existing model. Training Redlamp's own waits for funding or community support.",
+  'Sort and filter in iCloud Drive: the simple version, after 0.3.6.',
+  'The CI changes go to main with the 0.3.6 fixes. They are on that branch now.',
+  'Undoing a crop: one step once you leave the Crop tool.',
   "#516: if AI masks are still out of place, 0.3.6 waits for the fix.",
 ];
 
@@ -84,7 +48,7 @@ export default function Decisions() {
   const all = work.every((w) => form.values[w.name] === true);
   return (
     <Stack>
-      <Panel title="Redlamp decisions" info="31 December, second round">
+      <Panel title="Redlamp decisions" info="31 December, third round">
         <Text>Tick what you want done now, answer what you can, then press Send at the bottom. I start on what you ticked. Anything left blank stays open.</Text>
       </Panel>
       <Form name={round} submitLabel="Send to Claude">
@@ -112,7 +76,6 @@ export default function Decisions() {
                 {form.values[d.name] ? <Badge tone="success">answered</Badge> : null}
               </Row>
               <Radio name={d.name} options={d.options} vertical />
-              {d.name === 'denoiseModel' ? <DenoiseComparison /> : null}
             </Stack>
           </Panel>
         ))}
@@ -120,7 +83,7 @@ export default function Decisions() {
           <TextArea name="note" label="Note" rows={3} placeholder="Changes, conditions or other work" />
         </Panel>
       </Form>
-      <Section title="Settled in the first round" count={settled.length} open={false}>
+      <Section title="Settled so far" count={settled.length} open={false}>
         <Stack>{settled.map((t) => <Text key={t} tone="muted">{t}</Text>)}</Stack>
       </Section>
     </Stack>

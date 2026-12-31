@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T16:17:20+00:00",
+  "updated": "2026-12-31T16:24:45+00:00",
   "links": [
     {
       "label": "Repository",
@@ -48,10 +48,10 @@
       "blocking": true
     },
     {
-      "id": "decisions-2026-12-31-b",
-      "title": "Answer three questions and tick what's next",
-      "detail": "On the Redlamp decisions page: sort and filter in iCloud Drive (#570), the CI changes, and AI Denoise's first model (DEC-108), with the comparison.",
-      "unblocks": "The rest of #570, CI, and 0.4.0's date",
+      "id": "decisions-2026-12-31-c",
+      "title": "Answer two questions and tick what's next",
+      "detail": "On the Redlamp decisions page: what must happen before AutoShade ships as AI Denoise, and how Canon and Nikon lens corrections arrive.",
+      "unblocks": "AI Denoise's model and the next process version",
       "blocking": false
     },
     {
@@ -102,8 +102,8 @@
             },
             {
               "title": "CI: downloads retry, more time for the build",
-              "state": "you",
-              "note": "on claude/ci-dependable"
+              "state": "doing",
+              "note": "approved; on fix/0.3.6-reports, goes to main with the fixes"
             }
           ]
         },
@@ -128,7 +128,7 @@
             {
               "title": "#565: memory climbs to 30 GB",
               "state": "todo",
-              "note": "cause unknown; measure first"
+              "note": "a plan to measure it on the Mac is written"
             },
             {
               "title": "#574: 35 s hang",
@@ -163,7 +163,7 @@
             {
               "title": "#570: sort and filter do nothing",
               "state": "doing",
-              "note": "iCloud Drive folders are never indexed; the filter bar now says so, not compiled yet. Making it work there is your call"
+              "note": "the filter bar now says iCloud Drive folders can't be sorted; not compiled yet. A simple sort and filter there comes after 0.3.6"
             },
             {
               "title": "#575: model download gives up at once",
@@ -230,7 +230,7 @@
             {
               "title": "The model",
               "state": "you",
-              "note": "DEC-108"
+              "note": "an existing one, probably AutoShade; its training photos' licence is still a question"
             }
           ]
         },
@@ -271,7 +271,7 @@
             {
               "title": "Canon and Nikon embedded corrections",
               "state": "todo",
-              "note": "#558, #576; research how their files store them first"
+              "note": "#558, #576; researched: Nikon Z is ready to build, Canon is harder"
             },
             {
               "title": "Lens database for everyone (LNS-03)",
@@ -553,6 +553,24 @@
       "decision": "See a comparison before choosing AI Denoise's first model (DEC-108)",
       "why": "The choice sets most of 0.4.0's date",
       "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:24:45+00:00",
+      "decision": "AI Denoise uses an existing model; training Redlamp's own waits for funding or community support (DEC-108)",
+      "why": "The training costs can't be taken on right now",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:24:45+00:00",
+      "decision": "Sort and filter in iCloud Drive get a simple version after 0.3.6 (#570)",
+      "why": "The message is enough for 0.3.6",
+      "by": "Owner"
+    },
+    {
+      "at": "2026-12-31T16:24:45+00:00",
+      "decision": "The CI changes go to main with the 0.3.6 fixes",
+      "why": "The build job was close to its limit and a failed download stopped a run",
+      "by": "Owner"
     }
   ],
   "log": [
@@ -584,6 +602,11 @@
     {
       "at": "2026-12-31T16:17:20+00:00",
       "text": "Wrote the crop undo fixes (#566 and an unreported one) and an honest filter bar message for iCloud Drive (#570) on fix/0.3.6-reports; none compiled. Proposed CI changes on claude/ci-dependable. Compared the Denoise models from DN-17 on the decisions page.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T16:24:45+00:00",
+      "text": "Prepared the build Mac session: a page of ten checks, a runbook with a plan to measure #565, and draft 0.3.6 release notes (claude/0.3.6-prep). Researched Canon's and Nikon's built-in lens corrections (claude/lens-canon-nikon). The CI changes are on the 0.3.6 branch.",
       "who": "Claude"
     }
   ]
