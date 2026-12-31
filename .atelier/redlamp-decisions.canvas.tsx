@@ -3,7 +3,7 @@ import { Badge, Button, Checkbox, Form, Link, Panel, Radio, Row, Section, Stack,
 export const meta = { title: 'Redlamp decisions' };
 
 // A new round of questions gets a new name, so it starts blank.
-const round = '2026-12-31-g';
+const round = '2026-12-31-h';
 const issue = (n: number) => `https://github.com/pdcgomes/redlamp/issues/${n}`;
 
 const work = [
@@ -11,15 +11,6 @@ const work = [
 ];
 
 const decisions: { name: string; title: string; links: number[]; why: string; options: { value: string; label: string }[] }[] = [
-  {
-    name: 'pr557', title: '#557: who makes the fixes?', links: [557],
-    why: 'The review found two things to fix before it merges and three small ones.',
-    options: [
-      { value: 'claude-fixes', label: 'You write them on a branch on top of the pull request, and I check both on the Mac (recommended)' },
-      { value: 'ask-contributor', label: 'Draft a comment asking the contributor to make them; I read it before it goes' },
-      { value: 'merge-as-is', label: 'Merge it once the Mac has tested it, and fix them afterwards' },
-    ],
-  },
   {
     name: 'maskOverlay557', title: '#557: should the overlay hide as soon as the pointer is over Adjustments?', links: [557],
     why: 'As written, the O key shows nothing while the pointer is there. Until now the overlay hid only during a drag.',
@@ -32,7 +23,7 @@ const decisions: { name: string; title: string; links: number[]; why: string; op
 ];
 
 const settled = [
-  '#557 is reviewed. The findings are in the chat, and nothing was posted.',
+  '#557: its five fixes are written on a branch on top of it, and wait for the Mac. Nothing was posted.',
   "AI Denoise: the first three steps are written, on their own branch, and wait for the Mac.",
   "AutoShade: ask RawNIND's authors first, and build meanwhile. The letter is drafted for you to send.",
   "CI's sample photos: kept on GitHub, copied from the build Mac.",
@@ -49,8 +40,8 @@ export default function Decisions() {
   const all = work.every((w) => form.values[w.name] === true);
   return (
     <Stack>
-      <Panel title="Redlamp decisions" info="31 December, two open questions">
-        <Text>Two questions about #557, and one job that can start whenever you like. Answer what you want, then press Send at the bottom.</Text>
+      <Panel title="Redlamp decisions" info="31 December, one open question">
+        <Text>One question about #557, and one job that can start whenever you like. Answer what you want, then press Send at the bottom.</Text>
       </Panel>
       <Form name={round} submitLabel="Send to Claude">
         <Panel title="Do now">

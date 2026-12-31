@@ -2,7 +2,7 @@
   "template": "studio",
   "title": "Redlamp roadmap",
   "summary": "Work has resumed. The first fixes for 0.3.6 are written and wait for a Mac to build and test them. After it: AI Denoise, then the Mac App Store, then iPhone and iPad.",
-  "updated": "2026-12-31T20:04:08+00:00",
+  "updated": "2026-12-31T21:41:26+00:00",
   "links": [
     {
       "label": "Repository",
@@ -672,6 +672,11 @@
     {
       "at": "2026-12-31T20:04:08+00:00",
       "text": "Reviewed #557, the Masking tool in three panels, by reading its code. It is sound and merges cleanly with main and the 0.3.6 fixes. Two things are worth fixing first: a double-click on Adjustments also resets Amount and Detail, and pins go stale while Masks is collapsed. Nothing was posted on it.",
+      "who": "Claude"
+    },
+    {
+      "at": "2026-12-31T21:41:26+00:00",
+      "text": "Wrote the five fixes for #557 on claude/557-fixes, on top of the contributor's commits. The keymap and mask-model tests pass on Linux; the app hasn't been built with them, so the Mac runs the rest. Nothing was posted on the pull request.",
       "who": "Claude"
     }
   ]
