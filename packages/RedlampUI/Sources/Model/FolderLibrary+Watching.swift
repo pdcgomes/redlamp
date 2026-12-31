@@ -10,6 +10,10 @@ struct Watching {
     /// Roots on network volumes, which FSEvents doesn't cover: their folders are polled.
     var remote: [String] = []
     var poll: Timer?
+    /// A poll's listings are still being read: the next waits for a later tick.
+    var isPolling = false
+    /// Subfolders that appeared and are being walked.
+    var walks = 0
     /// Directories waiting for files still being written to settle.
     var settling: Set<String> = []
     /// Roots' real paths (symlinks resolved), which FSEvents reports, with the paths the library
@@ -46,6 +50,8 @@ extension FolderLibrary {
     }
 
     static let pollInterval: TimeInterval = 15
+    /// How many folders one job of a poll lists.
+    static let pollBatch = 64
 
     /// Watches the roots that can be found; called whenever they change. The stream that follows them starts
     /// before the one it replaces stops, both off the main thread (`FolderWatcher`).
@@ -90,9 +96,82 @@ extension FolderLibrary {
                 guard let library = self else { return }
                 let remote = library.watching.remote
                 let watched = library.listedDirectories.union(library.tree.keys)
-                library.changed(watched.filter { path in remote.contains { path == $0 || path.hasPrefix($0 + "/") } })
+                    .filter { path in remote.contains { path == $0 || path.hasPrefix($0 + "/") } }
+                Task { await library.pollDirectories(watched) }
             }
         }
+    }
+
+    /// Lists `directories` again and merges only those whose listing isn't what's shown, which is worked out off the
+    /// main thread: a poll reads every folder of a share, and merging each walks every photo shown (#572).
+    func pollDirectories(_ directories: Set<String>) async {
+        guard !watching.isPolling else { return }
+        watching.isPolling = true
+        defer { watching.isPolling = false }
+        followTree(directories)
+        // A walk still under way hasn't listed every subfolder yet: each would be taken for a new one and walked again.
+        guard !isShownFromLibrary, !isListing, watching.walks == 0 else { return }
+        let generation = generation
+        let shown = directories.filter { shows($0) }.sorted()
+        let (rows, listed, subfolders, now) = (items.allRows, listedDirectories, includesSubfolders, clock())
+        guard !shown.isEmpty, let grouped = try? await scheduler.run(.lookAhead, {
+            Dictionary(grouping: rows, by: \.folderPath)
+        }) else { return }
+        var merged = false
+        for start in stride(from: 0, to: shown.count, by: Self.pollBatch) {
+            let batch = Array(shown[start ..< min(start + Self.pollBatch, shown.count)])
+            let changes = try? await scheduler.run(.lookAhead) {
+                batch.compactMap { directory -> (directory: String, listing: FolderListing?)? in
+                    let listing = try? FolderScanner.list(URL(fileURLWithPath: directory, isDirectory: true))
+                    guard let listing else {
+                        // One that can't be read and shows nothing (a share's recycle bin) has nothing to lose.
+                        guard grouped.keys.contains(where: { $0 == directory || $0.hasPrefix(directory + "/") })
+                        else { return nil }
+                        return (directory: directory, listing: nil)
+                    }
+                    guard !FolderLibrary.matches(
+                        listing, rows: grouped[directory] ?? [], listed: subfolders ? listed : nil, at: now,
+                    ) else { return nil }
+                    return (directory: directory, listing: listing)
+                }
+            }
+            guard self.generation == generation, !isShownFromLibrary else { return }
+            for change in changes ?? [] {
+                merge(change.listing, at: change.directory, findingStacks: false)
+                merged = true
+            }
+        }
+        if merged {
+            refreshStacks()
+        }
+    }
+
+    /// Whether merging `listing` would change nothing: `rows`, its folder's photos as shown, are its files as they are
+    /// now, none still being written, and each of its subfolders is in `listed` (nil: subfolders aren't shown).
+    nonisolated static func matches(
+        _ listing: FolderListing, rows: [LibraryItem], listed: Set<String>?, at now: Date,
+    ) -> Bool {
+        if let listed, listing.subfolders.contains(where: { !listed.contains($0.path) }) {
+            return false
+        }
+        let files = Dictionary(LibraryItem.items(listing).map { ($0.url, $0) }) { first, _ in first }
+        guard files.values.allSatisfy({ !isSettling($0.modified, at: now) }) else { return false }
+        var found = 0
+        for row in rows {
+            guard !row.isSettling, let file = files[row.url], isSameFile(file, as: row) else { return false }
+            if row.version == nil {
+                found += 1
+            } else if !file.hasSidecar {
+                return false
+            }
+        }
+        return found == files.count
+    }
+
+    /// Whether a file as listed again is as its row has it.
+    private nonisolated static func isSameFile(_ file: LibraryItem, as row: LibraryItem) -> Bool {
+        file.size == row.size && file.modified == row.modified && file.hasSidecar == row.hasSidecar
+            && file.sidecarModified == row.sidecarModified
     }
 
     private func observeMounts() {
@@ -133,12 +212,18 @@ extension FolderLibrary {
 
     /// Directories FSEvents (or polling) reported changed.
     func changed(_ directories: some Sequence<String>) {
-        for directory in Set(directories) {
+        let directories = Set(directories)
+        followTree(directories)
+        for directory in directories where shows(directory) {
+            relist(directory)
+        }
+    }
+
+    /// `directories`' rows in the folder tree, and the roots among them, looked at again.
+    private func followTree(_ directories: Set<String>) {
+        for directory in directories {
             if tree[directory] != nil {
                 listTree(URL(fileURLWithPath: directory, isDirectory: true))
-            }
-            if shows(directory) {
-                relist(directory)
             }
             if roots.contains(where: { $0.path == directory }) {
                 volumesChanged()
@@ -165,8 +250,9 @@ extension FolderLibrary {
         }
     }
 
-    /// Diffs a directory's new listing into the photos (nil: it's gone, with everything beneath).
-    func merge(_ listing: FolderListing?, at directory: String) {
+    /// Diffs a directory's new listing into the photos (nil: it's gone, with everything beneath). A caller merging
+    /// several looks for stacks once itself (`findingStacks: false`).
+    func merge(_ listing: FolderListing?, at directory: String, findingStacks: Bool = true) {
         guard !isShownFromLibrary else { return }
         let now = clock()
         var incoming: [URL: LibraryItem] = [:]
@@ -187,9 +273,7 @@ extension FolderLibrary {
                     removed.insert(index)
                     continue
                 }
-                guard new.size != item.size || new.modified != item.modified || new.isSettling != item.isSettling
-                    || new.hasSidecar != item.hasSidecar || new.sidecarModified != item.sidecarModified
-                else { continue }
+                guard new.isSettling != item.isSettling || !Self.isSameFile(new, as: item) else { continue }
                 new.version = item.version
                 new.versionName = item.versionName
                 new.hasEdits = item.hasEdits
@@ -219,7 +303,9 @@ extension FolderLibrary {
         } else {
             listedDirectories = listedDirectories.filter { $0 != directory && !$0.hasPrefix(directory + "/") }
         }
-        refreshStacks()
+        if findingStacks {
+            refreshStacks()
+        }
     }
 
     /// Publishes photos removed (by their indexes now), inserted in order, each after those it doesn't precede (a
@@ -272,7 +358,9 @@ extension FolderLibrary {
     private func walkIn(_ folder: URL) {
         let generation = generation
         listedDirectories.insert(folder.path)
+        watching.walks += 1
         Task {
+            defer { watching.walks -= 1 }
             for await listing in FolderScanner.walk(folder, scheduler: scheduler) {
                 guard self.generation == generation else { return }
                 merge(listing, at: listing.folder.path)

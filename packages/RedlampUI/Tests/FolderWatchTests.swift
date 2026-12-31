@@ -134,6 +134,59 @@ struct FolderWatchTests {
         #expect(model.items.map(\.name) == ["a.ARW", "b.ARW"])
     }
 
+    /// A share's folders are all listed again at each poll, and merging each walked every photo shown (#572).
+    @Test func `a poll merges only the folders that changed`() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        for day in 1 ... 5 {
+            try write("Trip/Day \(day)/a.ARW")
+        }
+        let (model, diffs) = try await open("Trip", subfolders: true)
+        let library = model.library
+        try await eventually { model.items.count == 5 && !library.isListing }
+        diffs.all = []
+        let revision = library.revision
+
+        await library.pollDirectories(library.listedDirectories)
+        #expect(diffs.all.isEmpty && library.revision == revision, "nothing changed")
+        #expect(!library.watching.isPolling)
+
+        // Listed as a poll would find it, whether or not FSEvents has said so first.
+        try write("Trip/Day 3/b.ARW")
+        try write("Trip/Day 6/a.ARW")
+        await library.pollDirectories(library.listedDirectories)
+        try await eventually { model.items.count == 7 }
+        #expect(model.items.map { $0.folderPath.suffix(1) + $0.name.prefix(1) }
+            == ["1a", "2a", "3a", "3b", "4a", "5a", "6a"])
+    }
+
+    @Test func `a listing matches the photos shown until a file, sidecar or subfolder differs`() {
+        let folder = URL(fileURLWithPath: "/share/Trip")
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func entry(_ name: String, size: Int = 1, age: TimeInterval = 60, sidecar: Bool = false) -> PhotoEntry {
+            PhotoEntry(
+                url: folder.appending(path: name), size: size, modified: now.addingTimeInterval(-age),
+                hasSidecar: sidecar,
+            )
+        }
+        func listing(_ photos: [PhotoEntry], subfolders: [String] = []) -> FolderListing {
+            FolderListing(folder: folder, photos: photos, subfolders: subfolders.map { folder.appending(path: $0) })
+        }
+        let shown = [entry("A.ARW"), entry("B.ARW")]
+        let rows = LibraryItem.items(listing(shown))
+        func matches(_ listing: FolderListing, listed: Set<String>? = nil) -> Bool {
+            FolderLibrary.matches(listing, rows: rows, listed: listed, at: now)
+        }
+        #expect(matches(listing(shown)))
+        #expect(!matches(listing([shown[0]])), "one gone")
+        #expect(!matches(listing(shown + [entry("C.ARW")])), "one added")
+        #expect(!matches(listing([shown[0], entry("B.ARW", size: 2)])), "one rewritten")
+        #expect(!matches(listing([shown[0], entry("B.ARW", sidecar: true)])), "a sidecar written")
+        #expect(!matches(listing([shown[0], entry("B.ARW", age: 1)])), "one still being written")
+        #expect(matches(listing(shown, subfolders: ["Day 1"])), "subfolders aren't shown")
+        #expect(matches(listing(shown, subfolders: ["Day 1"]), listed: ["/share/Trip/Day 1"]))
+        #expect(!matches(listing(shown, subfolders: ["Day 1"]), listed: []), "a new subfolder")
+    }
+
     @Test func `the folder tree's counts follow the disk`() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try write("Trip/a.ARW")
