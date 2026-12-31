@@ -34,6 +34,7 @@ public extension EditorModel {
         guard opening == nil else { return }
         history = [HistoryStep(action: .clear, title: "History Cleared", recipe: recipe)]
         historyIndex = 0
+        startCropSteps()
         settingsSync.endRun()
         historyTask?.cancel()
         earlierSessions = []
@@ -88,6 +89,57 @@ extension EditorModel {
         historyIndex = history.count - 1
         developStepRecorded()
         activity.record(.edit, history[historyIndex].name)
+    }
+
+    /// Notes the step the Crop tool starts from.
+    func startCropSteps() {
+        cropToolStart = history.indices.contains(historyIndex) ? history[historyIndex].id : nil
+    }
+
+    /// History went to step `index`: gone back past the step the Crop tool started from, the tool starts from there.
+    func cropToolMoved(to index: Int) {
+        guard activeTool == .crop, let start = history.firstIndex(where: { $0.id == cropToolStart }), index < start
+        else { return }
+        cropToolStart = history[index].id
+    }
+
+    /// Leaving the Crop tool makes the steps taken in it one, so one Undo shows the photo as it was before. Steps
+    /// that changed anything but the crop, its angle or its orientation leave them all as they are, as do those an
+    /// Auto Sync run gave the rest of the selection, which are followed back one by one. The step keeps the last's
+    /// ID, and with it the last's turn on Undo; steps taken back stay on Redo after it.
+    func joinCropSteps() {
+        endNudgeRun()
+        defer { cropToolStart = nil }
+        guard opening == nil, editStart == nil, history.indices.contains(historyIndex),
+              let start = history.firstIndex(where: { $0.id == cropToolStart }), historyIndex > start + 1
+        else { return }
+        let steps = history[(start + 1) ... historyIndex]
+        let before = history[start].recipe
+        guard let first = steps.first, let last = steps.last, last.recipe != before,
+              steps.allSatisfy({ Self.differsOnlyInCrop($0.recipe, from: before) }),
+              !settingsSync.follows(steps.map(\.id))
+        else { return }
+        let angle = HistoryAction.adjustment(.cropAngle)
+        let joined = steps.allSatisfy { $0.action == angle }
+            ? HistoryStep(
+                id: last.id, action: angle, title: last.title, before: first.before, after: last.after,
+                recipe: last.recipe,
+            )
+            : HistoryStep(id: last.id, action: .crop, title: "Crop", recipe: last.recipe)
+        history.replaceSubrange((start + 1) ... historyIndex, with: [joined])
+        historyIndex = start + 1
+        scheduleSave()
+    }
+
+    /// Whether `edit` is `other` but for its crop, angle and orientation, and the exposure anchor the first change to
+    /// a photo records.
+    static func differsOnlyInCrop(_ edit: EditRecipe, from other: EditRecipe) -> Bool {
+        var edit = edit
+        edit.crop = other.crop
+        edit.orientation = other.orientation
+        edit[.cropAngle] = other[.cropAngle]
+        edit.exposureAnchor = other.exposureAnchor
+        return edit == other
     }
 
     /// Records a slider's change as a step: "Exposure", 0.00 → +0.50.

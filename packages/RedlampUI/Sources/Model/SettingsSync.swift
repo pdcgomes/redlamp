@@ -386,6 +386,11 @@ public final class SettingsSync {
         }
     }
 
+    /// Whether the run gave the selection any of `steps`.
+    func follows(_ steps: some Sequence<UUID>) -> Bool {
+        steps.contains { run?.steps[$0] != nil }
+    }
+
     /// The open photo's history was cleared: its earlier steps can't be followed back.
     func endRun() {
         run = nil

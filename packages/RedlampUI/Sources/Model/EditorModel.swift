@@ -435,6 +435,14 @@ public final class EditorModel {
                     }
                 }
             }
+            if (activeTool == .crop) != (oldValue == .crop) {
+                if activeTool == .crop {
+                    endNudgeRun()
+                    startCropSteps()
+                } else {
+                    joinCropSteps()
+                }
+            }
             if activeTool != .heal {
                 dustMessage = nil
                 pickMessage = nil
@@ -477,6 +485,8 @@ public final class EditorModel {
 
     /// The crop as last drawn, which Angle and Transform changes fit inside the photo again.
     @ObservationIgnored var cropIntent: CropRect = .full
+    /// The step the Crop tool started from: those after it become one as the tool is left (`joinCropSteps`).
+    @ObservationIgnored var cropToolStart: UUID?
 
     // MARK: Healing state
 
@@ -2219,6 +2229,7 @@ public final class EditorModel {
         historyIndex = index
         recipe = history[index].recipe
         cropIntent = recipe.crop
+        cropToolMoved(to: index)
         requestRender()
         scheduleSave()
         followHistory(back: back)
@@ -2234,6 +2245,7 @@ public final class EditorModel {
     private func startSession(opening url: URL, recipe: EditRecipe, hasSidecar: Bool, title: String? = nil) {
         history = [HistoryStep(action: .open, title: title ?? (hasSidecar ? "Opened" : "Import"), recipe: recipe)]
         historyIndex = 0
+        startCropSteps()
         session = (UUID(), Date())
         clearsSavedHistory = false
         earlierSessions = []

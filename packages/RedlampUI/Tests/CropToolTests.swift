@@ -81,6 +81,52 @@ struct CropToolTests {
         #expect(model.recipe.crop.width > 0.9, "\(model.recipe.crop) is the full frame, turned inside the photo")
     }
 
+    @Test func `the Crop tool's drags are steps of their own in it, and one step once it's left`() async throws {
+        let model = try await openModel()
+        model.setValue(.exposure, 0.5)
+        model.activeTool = .edit
+        model.activeTool = .crop
+        drag(half, in: model)
+        drag(third, in: model)
+        model.setValue(.cropAngle, 1)
+        let (count, last) = (model.history.count, model.recipe)
+        model.undo()
+        #expect(model.recipe.crop == third && model.value(.cropAngle) == 0, "one step at a time in the tool")
+        model.redo()
+        model.activeTool = .edit
+        #expect(model.history.count == count - 2)
+        #expect(model.history.last?.name == "Crop" && model.recipe == last)
+        model.undo()
+        #expect(model.recipe.crop.isFull && model.value(.cropAngle) == 0 && model.value(.exposure) == 0.5)
+        model.redo()
+        #expect(model.recipe == last)
+    }
+
+    @Test func `crops taken back before the tool is left stay on Redo`() async throws {
+        let model = try await openModel()
+        drag(half, in: model)
+        drag(third, in: model)
+        drag(half, in: model)
+        model.undo()
+        model.activeTool = .edit
+        #expect(model.recipe.crop == third && model.canRedo)
+        model.undo()
+        #expect(model.recipe.crop.isFull)
+        model.redo()
+        model.redo()
+        #expect(model.recipe.crop == half)
+    }
+
+    @Test func `another setting changed in the Crop tool keeps every step`() async throws {
+        let model = try await openModel()
+        drag(half, in: model)
+        model.setValue(.exposure, 0.5)
+        drag(third, in: model)
+        let steps = model.history.map(\.id)
+        model.activeTool = .edit
+        #expect(model.history.map(\.id) == steps)
+    }
+
     @Test func `Original keeps a photo shot in portrait portrait, at its own ratio`() async throws {
         let model = try await openModel(PixelSize(width: 400, height: 600))
         model.setCropAspect(.fiveBySeven)
